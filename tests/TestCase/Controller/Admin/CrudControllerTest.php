@@ -110,7 +110,6 @@ class CrudControllerTest extends TestCase
         $schema = $table->getSchema();
 
         $methode = new ReflectionMethod($classe, 'champs');
-        $methode->setAccessible(true);
         $champs = $methode->invoke($controleur, $table->newEmptyEntity());
 
         foreach (array_keys($champs) as $champ) {
@@ -155,10 +154,7 @@ class CrudControllerTest extends TestCase
      */
     protected function lirePropriete(ReflectionClass $reflet, object $controleur, string $nom): mixed
     {
-        $propriete = $reflet->getProperty($nom);
-        $propriete->setAccessible(true);
-
-        return $propriete->getValue($controleur);
+        return $reflet->getProperty($nom)->getValue($controleur);
     }
 
     /**

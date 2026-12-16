@@ -129,7 +129,6 @@ class EspaceMembreTest extends TestCase
 
         $image = imagecreatetruecolor(10, 10);
         imagejpeg($image, $this->cheminDerive());
-        imagedestroy($image);
     }
 
     /**

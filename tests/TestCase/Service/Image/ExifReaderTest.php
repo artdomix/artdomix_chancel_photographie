@@ -162,7 +162,6 @@ class ExifReaderTest extends TestCase
         $chemin = TMP . 'sans-exif.jpg';
         $image = imagecreatetruecolor(10, 10);
         imagejpeg($image, $chemin);
-        imagedestroy($image);
 
         $this->assertSame([], (new ExifReader())->lire($chemin));
 
