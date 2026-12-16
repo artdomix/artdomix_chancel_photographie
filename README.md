@@ -197,8 +197,8 @@ C'est la cause la plus fréquente de cette erreur. Trois déclencheurs typiques 
 - onglet resté ouvert très longtemps.
 
 **Solution : vider les cookies du site**, ou ouvrir une fenêtre de navigation
-privée. Depuis la correction, le site n'affiche plus une page 403 dans ce cas
-mais renvoie au formulaire avec un message explicite.
+privée. Le site répond dans ce cas par une page 403 : la requête est rejetée
+et le visiteur doit recharger le formulaire avant de le renvoyer.
 
 Si l'erreur persiste avec des cookies neufs, vérifier que `Security.salt` est
 bien identique entre les processus PHP servant le site (un seul
