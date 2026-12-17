@@ -58,6 +58,12 @@ $maintenant = new DateTime();
                            href="<?= $this->Url->build(['action' => 'favoris', $galerie->id]) ?>">Favoris</a>
                         <a class="lien-souligne"
                            href="<?= $this->Url->build(['action' => 'modifier', $galerie->id]) ?>">Modifier</a>
+                        <?php if ($galerie->client !== null && $galerie->actif) : ?>
+                            <?= $this->Form->postLink('Prévenir le client', ['action' => 'prevenir', $galerie->id], [
+                                'class' => 'lien-souligne text-corail',
+                                'confirm' => sprintf('Envoyer le lien de la galerie à %s ?', $galerie->client->email),
+                            ]) ?>
+                        <?php endif; ?>
                         <?= $this->Form->postLink('Révoquer le lien', ['action' => 'revoquer', $galerie->id], [
                             'class' => 'text-gris hover:text-red-400',
                             'confirm' => 'Les liens déjà envoyés cesseront de fonctionner. Continuer ?',

@@ -5,26 +5,25 @@
 
 $this->assign('title', 'Mot de passe oublié');
 ?>
-<h1 class="mb-6 text-center text-lg">Mot de passe oublié</h1>
+<p class="surtitre mb-4">Espace privé</p>
+<h1 class="mb-6 text-4xl tracking-[-0.04em]">Mot de passe oublié</h1>
 
-<p class="mb-6 text-sm text-gris">
+<p class="mb-8 text-encre-douce">
     Indiquez votre adresse : si un compte y correspond, vous recevrez un lien de
     réinitialisation valable deux heures.
 </p>
 
-<?= $this->Form->create(null, ['class' => 'space-y-4']) ?>
+<?= $this->Form->create(null, ['class' => 'space-y-5']) ?>
     <?= $this->Form->control('email', [
         'type' => 'email',
-        'label' => ['text' => 'Adresse e-mail', 'class' => 'mb-1 block text-sm text-gris'],
+        'label' => ['text' => 'Adresse e-mail', 'class' => 'etiquette'],
         'required' => true,
         'autofocus' => true,
-        'class' => 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail',
+        'class' => 'champ',
     ]) ?>
-    <?= $this->Form->button('Envoyer le lien', [
-        'class' => 'w-full bg-corail px-4 py-2 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre',
-    ]) ?>
+    <?= $this->Form->button('Envoyer le lien', ['class' => 'bouton w-full']) ?>
 <?= $this->Form->end() ?>
 
 <p class="mt-6 text-center text-sm">
-    <a class="lien-souligne text-gris" href="<?= $this->Url->build('/connexion') ?>">Retour à la connexion</a>
+    <a class="lien-menu text-encre-douce" href="<?= $this->Url->build('/connexion') ?>">Retour à la connexion</a>
 </p>

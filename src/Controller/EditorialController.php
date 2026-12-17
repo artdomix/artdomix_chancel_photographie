@@ -32,7 +32,58 @@ class EditorialController extends AppController
             'tirages',
             'expositions', 'exposition',
             'videos', 'video',
+            'seances', 'seance',
         ]);
+    }
+
+    /**
+     * Séances photo mises en ligne.
+     *
+     * L'administration permettait de les saisir et de les « mettre en ligne »,
+     * mais aucune page ne les affichait : la case cochée restait sans effet.
+     *
+     * @return void
+     */
+    public function seances(): void
+    {
+        $seances = $this->actifs($this->fetchTable('Shootings'))
+            ->contain(['Photos', 'Modeles' => fn(SelectQuery $q) => $q->where(['Modeles.actif' => true])])
+            ->orderBy(['Shootings.date_shooting' => 'DESC', 'Shootings.titre' => 'ASC'])
+            ->all();
+
+        $this->set(compact('seances'));
+        $this->set('title', 'Séances — Chancel Photographie');
+    }
+
+    /**
+     * @param string|null $slug Slug de la séance.
+     * @return void
+     */
+    public function seance(?string $slug = null): void
+    {
+        $shootings = $this->fetchTable('Shootings');
+        $seance = $this->parSlug($shootings, $slug, [
+            'Photos',
+            // Un modèle retiré du site ne doit plus être nommé, même sur une
+            // séance restée en ligne : c'est souvent une demande de la personne.
+            'Modeles' => fn(SelectQuery $q) => $q->where(['Modeles.actif' => true])->contain(['Photos']),
+        ]);
+
+        // L'album n'est chargé que s'il est public : une séance en ligne peut
+        // pointer vers un album encore privé, qu'il ne faut pas exposer.
+        $album = null;
+
+        if ($seance->album_id !== null) {
+            $album = $this->fetchTable('Albums')->find('publics')
+                ->where(['Albums.id' => $seance->album_id])
+                ->contain(['Photos' => fn(SelectQuery $q) => $q->find('actives')
+                    ->orderBy(['AlbumsPhotos.ordre' => 'ASC'])
+                    ->limit(24)])
+                ->first();
+        }
+
+        $this->set(compact('seance', 'album'));
+        $this->set('title', $seance->titre . ' — Chancel Photographie');
     }
 
     /**

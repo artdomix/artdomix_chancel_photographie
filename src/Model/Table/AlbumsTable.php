@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Enum\ApparitionPhoto;
+use App\Model\Enum\EnteteAlbum;
+use App\Model\Enum\PresentationAlbum;
+use App\Model\Enum\SurvolPhoto;
 use App\Model\Enum\VisibiliteAlbum;
 use Cake\Database\Type\EnumType;
 use Cake\ORM\Query\SelectQuery;
@@ -54,6 +58,10 @@ class AlbumsTable extends Table
         // désormais une valeur hors liste, là où une chaîne libre aurait été
         // acceptée puis rejetée silencieusement par MySQL.
         $this->getSchema()->setColumnType('visibilite', EnumType::from(VisibiliteAlbum::class));
+        $this->getSchema()->setColumnType('entete', EnumType::from(EnteteAlbum::class));
+        $this->getSchema()->setColumnType('presentation', EnumType::from(PresentationAlbum::class));
+        $this->getSchema()->setColumnType('survol', EnumType::from(SurvolPhoto::class));
+        $this->getSchema()->setColumnType('apparition', EnumType::from(ApparitionPhoto::class));
 
         $this->addBehavior('Timestamp');
         $this->addBehavior('Sluggable', ['field' => 'nom']);
@@ -113,6 +121,28 @@ class AlbumsTable extends Table
         $validator
             ->integer('parent_id')
             ->allowEmptyString('parent_id');
+
+        $validator
+            ->enum('entete', EnteteAlbum::class)
+            ->notEmptyString('entete');
+
+        $validator
+            ->enum('presentation', PresentationAlbum::class)
+            ->notEmptyString('presentation');
+
+        // Au-delà de cinq colonnes, les photos deviendraient des timbres-poste.
+        $validator
+            ->integer('colonnes')
+            ->range('colonnes', [2, 5], __('Entre 2 et 5 colonnes.'))
+            ->notEmptyString('colonnes');
+
+        $validator
+            ->enum('survol', SurvolPhoto::class)
+            ->notEmptyString('survol');
+
+        $validator
+            ->enum('apparition', ApparitionPhoto::class)
+            ->notEmptyString('apparition');
 
         $validator
             ->integer('cover_photo_id')

@@ -28,6 +28,11 @@ $couverture = $liaison->couverture === null ? null : $cible->get($liaison->couve
     <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-lg">
             Sélection — <?= h((string)count($cible->photos)) ?> photo(s)
+            <?php if ($liaison->maximum !== null) : ?>
+                <span class="text-sm <?= count($cible->photos) >= $liaison->maximum ? 'text-corail' : 'text-gris' ?>">
+                    sur <?= h((string)$liaison->maximum) ?> au plus
+                </span>
+            <?php endif; ?>
         </h2>
 
         <?php if (count($cible->photos) > 0) : ?>

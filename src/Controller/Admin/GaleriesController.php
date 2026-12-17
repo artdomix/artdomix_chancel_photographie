@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Mailer\GalerieMailer;
 use App\Model\Enum\Role;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
+use Cake\Routing\Router;
+use Throwable;
 
 /**
  * Gestion des galeries client (livraisons).
@@ -113,6 +116,58 @@ class GaleriesController extends AppController
 
         $this->set(compact('galerie', 'photos'));
         $this->set('title', 'Favoris — ' . $galerie->nom);
+    }
+
+    /**
+     * Prévient le client que sa galerie est prête.
+     *
+     * Jusqu'ici, composer une livraison n'en avertissait personne : le
+     * photographe devait écrire lui-même au client, et retrouver l'adresse de
+     * la galerie pour la lui donner.
+     *
+     * @param string|null $id Identifiant de la galerie.
+     * @return \Cake\Http\Response|null
+     */
+    public function prevenir(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $galerie = $this->fetchTable('Galeries')->find()
+            ->where(['Galeries.id' => (int)$id])
+            ->contain(['Clients'])
+            ->first();
+
+        if ($galerie === null) {
+            throw new NotFoundException();
+        }
+
+        if ($galerie->client === null || !$galerie->actif) {
+            $this->Flash->error(__('Seule une galerie en ligne, attribuée à un client, peut lui être annoncée.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $lien = Router::url([
+            'prefix' => 'Membre',
+            'controller' => 'Galeries',
+            'action' => 'voir',
+            $galerie->id,
+        ], true);
+
+        // L'échec d'envoi est signalé au photographe — c'est lui qui agit, il
+        // doit savoir que le client n'a rien reçu — mais sans erreur 500.
+        try {
+            (new GalerieMailer())->send('livraison', [$galerie, $galerie->client, $lien]);
+            $this->Flash->success(__('Courriel envoyé à {0}.', $galerie->client->email));
+        } catch (Throwable $e) {
+            $this->log(
+                sprintf('Livraison non annoncée à %s : %s', $galerie->client->email, $e->getMessage()),
+                'warning',
+            );
+            $this->Flash->error(__("Le courriel n'a pas pu être envoyé. Vérifiez la configuration d'envoi."));
+        }
+
+        return $this->redirect(['action' => 'index']);
     }
 
     /**

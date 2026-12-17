@@ -86,4 +86,32 @@ return [
             'from' => env('EMAIL_FROM', 'contact@chancel.art-domix.fr'),
         ],
     ],
+
+    /*
+     * Publication sur Instagram (Administration → Instagram).
+     *
+     * Exige un compte Instagram professionnel (créateur ou entreprise) et une
+     * application Meta autorisée à publier (`instagram_business_content_publish`
+     * ou `instagram_content_publish` selon le mode de connexion). Le détail est
+     * dans le README, section « Instagram ».
+     *
+     * - compte      : identifiant numérique du compte Instagram (ig-user-id) ;
+     * - jeton       : jeton d'accès longue durée — c'est un secret, il reste ici ;
+     * - api         : racine de l'API. `graph.instagram.com` pour une connexion
+     *                 « Instagram », `graph.facebook.com` pour une connexion
+     *                 « Facebook ». La version est à tenir à jour : Meta retire
+     *                 chaque version environ deux ans après sa sortie ;
+     * - urlPublique : adresse publique du site, d'où Instagram télécharge les
+     *                 images. À défaut, `App.fullBaseUrl`. Une adresse locale
+     *                 (localhost, .test) ne peut pas fonctionner : Instagram doit
+     *                 pouvoir joindre le serveur.
+     * - fuseau      : fuseau dans lequel les dates de planification sont saisies.
+     */
+    'Instagram' => [
+        'compte' => env('INSTAGRAM_COMPTE', null),
+        'jeton' => env('INSTAGRAM_JETON', null),
+        'api' => env('INSTAGRAM_API', 'https://graph.instagram.com/v23.0'),
+        'urlPublique' => env('INSTAGRAM_URL_PUBLIQUE', null),
+        'fuseau' => 'Europe/Paris',
+    ],
 ];

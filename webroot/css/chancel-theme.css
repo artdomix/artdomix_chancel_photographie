@@ -21,11 +21,21 @@
  */
 
 /*
- * Thème « légèrement inspiré » de l'ancien site : fond sombre, accent corail
- * #e85356 (couleur signature d'origine), titres Oswald, corps Open Sans.
+ * Deux habillages partagent ce fichier.
+ *
+ * - Le front public (`body.site`) suit le langage du thème Ohio : fond clair,
+ *   grande typographie serrée en Inter, beaucoup de blanc, images aux angles
+ *   arrondis, en-tête qui se fait discret au défilement. Ses couleurs sont des
+ *   variables (`fond`, `encre`…) que le mode sombre redéfinit d'un bloc : aucun
+ *   gabarit n'a à connaître le mode affiché. Les pages de partage (moodboards,
+ *   galeries client) en font partie.
+ * - Le back-office et l'espace membre gardent le thème sombre d'origine
+ *   (`noir`, `corail`, Oswald), qu'ils nomment directement.
+ *
  * Tailwind 4 se configure en CSS — il n'y a pas de tailwind.config.js.
  */
 @theme {
+    /* Thème sombre d'origine : back-office, espace membre. */
     --color-noir: #0d0d0d;
     --color-noir-clair: #1a1a1a;
     --color-noir-carte: #212121;
@@ -35,12 +45,42 @@
     --color-corail: #e85356;
     --color-corail-sombre: #c93f42;
 
+    /* Front public, mode clair. Le mode sombre redéfinit ces mêmes noms. */
+    --color-fond: #ffffff;
+    --color-fond-doux: #f4f4f5;
+    --color-encre: #111013;
+    --color-encre-douce: #66656b;
+    --color-trait: #e7e7e9;
+    --color-accent: #e85356;
+    /* Corail assombri : le corail d'origine n'atteint pas le contraste 4,5:1
+       sur fond blanc, celui-ci sert aux petits textes et aux liens. */
+    --color-accent-fort: #c4383b;
+
     --font-display: 'Oswald', 'Futura', 'Trebuchet MS', sans-serif;
     --font-sans: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-texte: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
     --tracking-titre: 0.18em;
+    --tracking-serre: -0.04em;
+
+    --radius-carte: 0.875rem;
 
     --ease-doux: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-ohio: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+/*
+ * Mode sombre du front. Posé par `chancel-theme-init.js` sur <html> avant le
+ * premier rendu — sans quoi la page clignoterait en blanc avant de basculer.
+ */
+[data-theme='sombre'] {
+    --color-fond: #111013;
+    --color-fond-doux: #1c1b1f;
+    --color-encre: #f4f2f0;
+    --color-encre-douce: #a3a2a8;
+    --color-trait: #2c2b30;
+    --color-accent-fort: #f07a7c;
+    color-scheme: dark;
 }
 
 @layer base {
@@ -82,6 +122,496 @@
     [data-anim]:not(.js-pret [data-anim]) {
         opacity: 1;
     }
+
+    /* ------------------------------------------------------ front public */
+
+    .site {
+        background-color: var(--color-fond);
+        color: var(--color-encre);
+        font-family: var(--font-texte);
+        font-size: 1.0625rem;
+        font-weight: 400;
+        line-height: 1.7;
+        transition: background-color 0.4s var(--ease-ohio), color 0.4s var(--ease-ohio);
+    }
+
+    .site :where(h1, h2, h3, h4) {
+        font-family: var(--font-texte);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        text-transform: none;
+    }
+
+    .site ::selection {
+        background-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+    }
+
+    .site :focus-visible {
+        outline-color: var(--color-accent-fort);
+    }
+
+    /* L'en-tête est fixe : sans ce décalage, une ancre atterrirait dessous. */
+    .site [id] {
+        scroll-margin-top: 6rem;
+    }
+
+    /* Messages d'erreur que le FormHelper ajoute sous les champs refusés. */
+    .site .error-message {
+        margin-top: 0.4rem;
+        color: var(--color-accent-fort);
+        font-size: 0.875rem;
+    }
+
+    .site .form-error {
+        border-color: var(--color-accent-fort) !important;
+    }
+}
+
+@layer components {
+    /*
+     * Messages flash, communs à toutes les zones. Teintes posées en
+     * transparence : elles se lisent aussi bien sur le fond sombre du
+     * back-office que sur le fond clair du site.
+     */
+    .message {
+        display: block;
+        margin-bottom: 1rem;
+        padding: 0.85rem 1.25rem;
+        border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+        border-left-width: 3px;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        font-size: 0.95rem;
+    }
+
+    .message.success {
+        border-color: #29a366;
+        background-color: rgb(41 163 102 / 0.09);
+    }
+
+    .message.error {
+        border-color: #d91842;
+        background-color: rgb(217 24 66 / 0.09);
+    }
+
+    .message.warning {
+        border-color: #ec8013;
+        background-color: rgb(236 128 19 / 0.09);
+    }
+
+    .message.info {
+        border-color: #3b82f6;
+        background-color: rgb(59 130 246 / 0.09);
+    }
+
+    /* Largeur commune des sections, marges latérales qui respirent. */
+    .conteneur {
+        width: 100%;
+        max-width: 90rem;
+        margin-inline: auto;
+        padding-inline: clamp(1.25rem, 4.5vw, 4rem);
+    }
+
+    /* Petit libellé au-dessus des titres, précédé d'une pastille d'accent. */
+    .surtitre {
+        display: flex;
+        width: fit-content;
+        align-items: center;
+        gap: 0.65rem;
+        color: var(--color-encre-douce);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        line-height: 1.2;
+        text-transform: uppercase;
+    }
+
+    .surtitre::before {
+        content: '';
+        width: 0.45rem;
+        height: 0.45rem;
+        flex-shrink: 0;
+        border-radius: 999px;
+        background-color: var(--color-accent);
+    }
+
+    .titre-geant {
+        font-size: clamp(3.25rem, 10vw, 10rem);
+        font-weight: 600;
+        letter-spacing: -0.05em;
+        line-height: 0.9;
+    }
+
+    .titre-page {
+        font-size: clamp(2.6rem, 7vw, 6.5rem);
+        font-weight: 600;
+        letter-spacing: var(--tracking-serre);
+        line-height: 0.96;
+    }
+
+    .titre-section {
+        font-size: clamp(1.9rem, 4vw, 3.4rem);
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.02;
+    }
+
+    /* Grande phrase d'intention, à la façon des introductions d'Ohio. */
+    .enonce {
+        font-size: clamp(1.6rem, 3.4vw, 3rem);
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 1.18;
+    }
+
+    .chapo {
+        color: var(--color-encre-douce);
+        font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+        line-height: 1.55;
+    }
+
+    .bouton {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        min-height: 3.25rem;
+        padding: 0 1.75rem;
+        border-radius: 0.75rem;
+        background-color: var(--color-encre);
+        color: var(--color-fond);
+        font-size: 0.95rem;
+        font-weight: 500;
+        transition: background-color 0.35s var(--ease-ohio), color 0.35s var(--ease-ohio), transform 0.35s var(--ease-ohio);
+    }
+
+    .bouton:hover {
+        background-color: var(--color-accent);
+        color: #ffffff;
+    }
+
+    .bouton-contour {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        min-height: 3.25rem;
+        padding: 0 1.75rem;
+        border: 1px solid var(--color-trait);
+        border-radius: 0.75rem;
+        font-size: 0.95rem;
+        font-weight: 500;
+        transition: border-color 0.35s var(--ease-ohio), background-color 0.35s var(--ease-ohio);
+    }
+
+    .bouton-contour:hover {
+        border-color: var(--color-encre);
+    }
+
+    /* Bouton clair, posé sur une image sombre. */
+    .bouton-clair {
+        background-color: #ffffff;
+        color: #111013;
+    }
+
+    /* Lien suivi d'une flèche qui avance au survol. */
+    .lien-fleche {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-weight: 500;
+    }
+
+    .lien-fleche .fleche {
+        display: inline-block;
+        transition: transform 0.35s var(--ease-ohio);
+    }
+
+    .lien-fleche:hover .fleche,
+    .group:hover .lien-fleche .fleche {
+        transform: translateX(0.3rem);
+    }
+
+    .puce {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.95rem;
+        border-radius: 999px;
+        background-color: var(--color-fond-doux);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        transition: background-color 0.3s var(--ease-ohio), color 0.3s var(--ease-ohio);
+    }
+
+    .puce:hover,
+    .puce[aria-current] {
+        background-color: var(--color-encre);
+        color: var(--color-fond);
+    }
+
+    /* Cadre d'image : coins arrondis, fond neutre pendant le chargement. */
+    .cadre {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        border-radius: var(--radius-carte);
+        background-color: var(--color-fond-doux);
+    }
+
+    .cadre img {
+        transition: transform 1.1s var(--ease-doux);
+    }
+
+    .group:hover .cadre img,
+    .group:focus-visible .cadre img {
+        transform: scale(1.045);
+    }
+
+    /* Champs de formulaire. */
+    .etiquette {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .champ {
+        width: 100%;
+        min-height: 3.25rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-trait);
+        border-radius: 0.75rem;
+        background-color: var(--color-fond);
+        color: var(--color-encre);
+        transition: border-color 0.25s var(--ease-ohio), box-shadow 0.25s var(--ease-ohio);
+    }
+
+    .champ:focus {
+        border-color: var(--color-encre);
+        outline: none;
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-encre) 8%, transparent);
+    }
+
+    .champ::placeholder {
+        color: var(--color-encre-douce);
+    }
+
+    /* Texte long saisi en administration : articles, pages. */
+    .prose-chancel {
+        font-size: 1.125rem;
+        line-height: 1.8;
+    }
+
+    .prose-chancel > * + * {
+        margin-top: 1.4em;
+    }
+
+    .prose-chancel h2 {
+        margin-top: 2.2em;
+        font-size: 1.85rem;
+    }
+
+    .prose-chancel h3 {
+        margin-top: 1.8em;
+        font-size: 1.4rem;
+    }
+
+    .prose-chancel a {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+    }
+
+    .prose-chancel a:hover {
+        color: var(--color-accent-fort);
+    }
+
+    .prose-chancel blockquote {
+        padding-left: 1.5rem;
+        border-left: 2px solid var(--color-accent);
+        font-size: 1.35rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+    }
+
+    .prose-chancel ul {
+        padding-left: 1.25rem;
+        list-style: disc;
+    }
+
+    .prose-chancel ol {
+        padding-left: 1.25rem;
+        list-style: decimal;
+    }
+
+    .prose-chancel img {
+        border-radius: var(--radius-carte);
+    }
+
+    /* --------------------------------------------------------- en-tête */
+
+    .entete {
+        height: 6.25rem;
+        color: var(--color-encre);
+        transition:
+            height 0.45s var(--ease-ohio),
+            background-color 0.45s var(--ease-ohio),
+            color 0.45s var(--ease-ohio),
+            box-shadow 0.45s var(--ease-ohio),
+            transform 0.45s var(--ease-ohio);
+    }
+
+    /* Sur une page qui s'ouvre par une grande image, l'en-tête est posé
+       dessus, en blanc, tant qu'on n'a pas défilé. */
+    [data-entete='transparent'] .entete:not(.est-defile) {
+        color: #ffffff;
+    }
+
+    .entete.est-defile {
+        height: 4.75rem;
+        background-color: color-mix(in srgb, var(--color-fond) 86%, transparent);
+        box-shadow: 0 1px 0 var(--color-trait);
+        backdrop-filter: saturate(1.4) blur(14px);
+    }
+
+    /* Masqué en descendant, rendu en remontant : la lecture garde toute la
+       hauteur, le menu reste à un geste. */
+    .entete.est-cache {
+        transform: translateY(-100%);
+    }
+
+    .site:not([data-entete='transparent']) .apres-entete {
+        padding-top: 6.25rem;
+    }
+
+    /* Trait animé sous les liens du menu, comme chez Ohio. */
+    .lien-menu {
+        position: relative;
+    }
+
+    .lien-menu::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -0.3rem;
+        height: 1px;
+        background-color: currentColor;
+        transform: scaleX(0);
+        transform-origin: right;
+        transition: transform 0.45s var(--ease-ohio);
+    }
+
+    .lien-menu:hover::after,
+    .lien-menu.est-actif::after {
+        transform: scaleX(1);
+        transform-origin: left;
+    }
+
+    /* Grands liens du menu plein écran. */
+    .lien-plein {
+        display: flex;
+        align-items: baseline;
+        gap: 1.25rem;
+        font-size: clamp(2.1rem, 5.6vw, 4.75rem);
+        font-weight: 600;
+        letter-spacing: -0.045em;
+        line-height: 1.04;
+        transition: color 0.35s var(--ease-ohio), transform 0.5s var(--ease-ohio);
+    }
+
+    .lien-plein:hover,
+    .lien-plein[aria-current] {
+        color: var(--color-accent);
+    }
+
+    .lien-plein:hover {
+        transform: translateX(0.5rem);
+    }
+
+    .lien-plein .numero {
+        min-width: 2rem;
+        color: var(--color-encre-douce);
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 0;
+    }
+
+    /* ------------------------------------------------- éléments latéraux */
+
+    /* Texte vertical des barres latérales, lu de bas en haut. */
+    .texte-vertical {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+    }
+
+    /* Bouton de retour en haut, entouré de la progression de la lecture. */
+    .progression-anneau {
+        transition: stroke-dashoffset 0.15s linear;
+    }
+
+    /* Curseur personnalisé : un point et un anneau qui suivent la souris. */
+    .curseur {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 80;
+        pointer-events: none;
+        border-radius: 999px;
+        mix-blend-mode: difference;
+    }
+
+    .curseur-point {
+        width: 0.45rem;
+        height: 0.45rem;
+        margin: -0.225rem 0 0 -0.225rem;
+        background-color: #ffffff;
+    }
+
+    .curseur-anneau {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        margin: -1.25rem 0 0 -1.25rem;
+        border: 1px solid #ffffff;
+        color: #111013;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transition: width 0.35s var(--ease-ohio), height 0.35s var(--ease-ohio), margin 0.35s var(--ease-ohio),
+            background-color 0.35s var(--ease-ohio);
+    }
+
+    .curseur-anneau.est-survol {
+        width: 4rem;
+        height: 4rem;
+        margin: -2rem 0 0 -2rem;
+    }
+
+    .curseur-anneau.est-texte {
+        width: 5.5rem;
+        height: 5.5rem;
+        margin: -2.75rem 0 0 -2.75rem;
+        background-color: #ffffff;
+    }
+
+    /* Nom géant du pied de page, à la largeur de son conteneur. */
+    .nom-geant {
+        container-type: inline-size;
+    }
+
+    .nom-geant span {
+        display: block;
+        font-size: 21cqi;
+        font-weight: 600;
+        letter-spacing: -0.06em;
+        line-height: 0.78;
+        white-space: nowrap;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -111,6 +641,350 @@
     .js-pret [data-moodboard-item] {
         opacity: 1;
     }
+}
+
+/*
+ * Carrousel épinglé : la largeur d'une vignette suit les proportions de sa
+ * photo (`--ratio`, posé par le gabarit), de sorte que sa hauteur ne dépasse
+ * jamais les deux tiers de l'écran. La section reste épinglée pendant tout le
+ * défilement : le bas d'une photo en hauteur restait sinon hors de vue.
+ * La ligne en `vh` sert aux navigateurs qui ignorent `svh`.
+ */
+.moodboard--carrousel-pinne [data-moodboard-item] {
+    width: min(70vw, calc(60vh * var(--ratio, 1.5)));
+    width: min(70vw, calc(60svh * var(--ratio, 1.5)));
+}
+
+@media (min-width: 48rem) {
+    .moodboard--carrousel-pinne [data-moodboard-item] {
+        width: min(38vw, calc(70vh * var(--ratio, 1.5)));
+        width: min(38vw, calc(70svh * var(--ratio, 1.5)));
+    }
+}
+
+/*
+ * Couleurs d'une scène de moodboard. La page de partage suit le mode clair ou
+ * sombre du site ; l'espace membre garde le thème sombre d'origine, d'où la
+ * variante `--sombre` qui redirige les mêmes variables.
+ */
+.moodboard {
+    --mb-doux: var(--color-encre-douce);
+    --mb-trait: var(--color-trait);
+    --mb-accent: var(--color-accent);
+}
+
+.moodboard--sombre {
+    --mb-doux: var(--color-gris);
+    --mb-trait: rgb(255 255 255 / 0.12);
+    --mb-accent: var(--color-corail);
+}
+
+/*
+ * Diaporama plein écran : chaque diapositive se colle en haut de l'écran et
+ * la suivante la recouvre. Cet empilement est du CSS pur ; il fonctionne sans
+ * JavaScript et ne bouge qu'au rythme du défilement du visiteur.
+ *
+ * La diapositive reste sombre en mode clair : la photo y est seule, posée sur
+ * sa propre image floutée.
+ */
+.moodboard--diaporama-plein-ecran [data-diapo] {
+    position: sticky;
+    top: 0;
+    background-color: #111013;
+}
+
+.moodboard--diaporama-plein-ecran [data-moodboard-item] {
+    width: min(88%, calc(72vh * var(--ratio, 1.5)));
+    width: min(88%, calc(72svh * var(--ratio, 1.5)));
+}
+
+.diapo-fond {
+    position: absolute;
+    inset: -10%;
+    background-position: center;
+    background-size: cover;
+    filter: blur(48px) saturate(1.2) brightness(0.5);
+}
+
+/*
+ * Écran partagé : une colonne de photos, légendes dessous. Le thème ajoute
+ * `est-pilote` sur grand écran ; le panneau fixe prend alors le relais des
+ * légendes, qui restent lisibles par les lecteurs d'écran.
+ */
+.moodboard--ecran-partage [data-partage-panneau] {
+    display: none;
+}
+
+.moodboard--ecran-partage [data-partage-photos] {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+}
+
+.moodboard--ecran-partage [data-partage-etape] {
+    width: min(100%, calc(78vh * var(--ratio, 1.5)));
+    width: min(100%, calc(78svh * var(--ratio, 1.5)));
+    margin-inline: auto;
+}
+
+@media (min-width: 48rem) {
+    .moodboard--ecran-partage.est-pilote [data-partage-grille] {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        column-gap: clamp(2rem, 6vw, 6rem);
+    }
+
+    .moodboard--ecran-partage.est-pilote [data-partage-panneau] {
+        display: block;
+    }
+
+    /* De l'air entre les photos, pour que le panneau change à chacune. */
+    .moodboard--ecran-partage.est-pilote [data-partage-photos] {
+        padding-block: 18vh;
+        gap: 16vh;
+    }
+
+    .moodboard--ecran-partage.est-pilote [data-partage-legende] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/*
+ * Reflet qui suit le pointeur pendant l'inclinaison : cartes en relief des
+ * moodboards et survol « relief » des grilles d'album. Sa position vient de
+ * `--reflet-x` / `--reflet-y`, posées par le script.
+ */
+.relief-reflet {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--radius-carte);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-doux);
+    background: radial-gradient(
+        circle at var(--reflet-x, 50%) var(--reflet-y, 50%),
+        rgb(255 255 255 / 0.28),
+        transparent 55%
+    );
+}
+
+[data-relief].est-incline .relief-reflet {
+    opacity: 1;
+}
+
+/*
+ * Bandeaux défilants : hauteur commune à toute la rangée, largeur tirée des
+ * proportions de chaque photo. La règle vise tous les enfants de la piste,
+ * y compris les copies que le thème ajoute pour boucler.
+ */
+.moodboard--bandeaux-defilants {
+    --hauteur-bandeau: clamp(9rem, 24vh, 16rem);
+    --hauteur-bandeau: clamp(9rem, 24svh, 16rem);
+}
+
+@media (min-width: 48rem) {
+    .moodboard--bandeaux-defilants {
+        --hauteur-bandeau: clamp(13rem, 32vh, 24rem);
+        --hauteur-bandeau: clamp(13rem, 32svh, 24rem);
+    }
+}
+
+.moodboard--bandeaux-defilants [data-bandeau-piste] > * {
+    width: calc(var(--hauteur-bandeau) * var(--ratio, 1.5));
+}
+
+/*
+ * Fenêtre du lecteur vidéo de l'accueil (`initVideos` dans chancel.js). Le
+ * lecteur garde le format 16:9 en tenant dans la largeur comme dans la
+ * hauteur de l'écran.
+ */
+.fenetre-video {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    border: 0;
+    background: transparent;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.fenetre-video[open] {
+    display: flex;
+    animation: fenetre-video-entree 0.35s var(--ease-doux);
+}
+
+.fenetre-video::backdrop {
+    background-color: rgb(10 10 12 / 0.88);
+    backdrop-filter: blur(6px);
+}
+
+.fenetre-video-cadre {
+    position: relative;
+    width: min(100%, calc((100vh - 8rem) * 16 / 9));
+    width: min(100%, calc((100svh - 8rem) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-carte);
+    background-color: #000;
+}
+
+.fenetre-video-cadre iframe,
+.fenetre-video-cadre video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.fenetre-video-fermer {
+    position: absolute;
+    top: clamp(0.75rem, 2vw, 1.5rem);
+    right: clamp(0.75rem, 2vw, 1.5rem);
+    display: flex;
+    width: 3rem;
+    height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: rgb(255 255 255 / 0.12);
+    color: #fff;
+    font-size: 1.1rem;
+    transition: background-color 0.3s var(--ease-doux);
+}
+
+.fenetre-video-fermer:hover {
+    background-color: rgb(255 255 255 / 0.24);
+}
+
+@keyframes fenetre-video-entree {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+/*
+ * Grilles de photos des albums (voir l'élément `grille_photos`). La mosaïque en
+ * colonnes n'a besoin que des utilitaires ; les trois autres mises en page
+ * sont décrites ici.
+ *
+ * Grille régulière et grille métro recadrent la vignette pour remplir leur
+ * case. La lightbox et la fiche montrent toujours la photo entière.
+ */
+.galerie--grille .cadre {
+    aspect-ratio: 4 / 5;
+}
+
+.galerie--grille .cadre img,
+.galerie--metro .cadre img {
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Métro : cases carrées, une grande sur deux colonnes et deux rangées. */
+.galerie--metro > * {
+    aspect-ratio: 1;
+}
+
+.galerie--metro > .galerie-grande {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+
+.galerie--metro [data-lightbox],
+.galerie--metro .cadre {
+    height: 100%;
+}
+
+/*
+ * Rangées justifiées : chaque photo prend une part de la rangée
+ * proportionnelle à sa largeur relative (`--ratio`), donc toutes finissent à
+ * la même hauteur. Le pseudo-élément final absorbe la place restante de la
+ * dernière rangée, qui sinon s'étirerait démesurément.
+ */
+.galerie--justifiee {
+    --hauteur-rang: 9rem;
+}
+
+.galerie--justifiee::after {
+    content: '';
+    flex: 999 1 0;
+}
+
+.galerie--justifiee > .galerie-case {
+    flex: var(--ratio, 1.5) 1 calc(var(--hauteur-rang) * var(--ratio, 1.5));
+}
+
+@media (min-width: 48rem) {
+    .galerie--justifiee[data-colonnes='2'] { --hauteur-rang: 26rem; }
+    .galerie--justifiee[data-colonnes='3'] { --hauteur-rang: 20rem; }
+    .galerie--justifiee[data-colonnes='4'] { --hauteur-rang: 15rem; }
+    .galerie--justifiee[data-colonnes='5'] { --hauteur-rang: 12rem; }
+}
+
+/*
+ * Effets au survol. Le léger zoom est celui de `.cadre` ; les autres effets
+ * le remplacent, sauf le relief qui le garde sous l'inclinaison.
+ */
+.survol--voile .group:hover .cadre img,
+.survol--voile .group:focus-visible .cadre img,
+.survol--noir-et-blanc .group:hover .cadre img,
+.survol--noir-et-blanc .group:focus-visible .cadre img,
+.survol--aucun .group:hover .cadre img,
+.survol--aucun .group:focus-visible .cadre img {
+    transform: none;
+}
+
+/*
+ * Voile : `::before` plutôt que `::after`, pour passer sous la légende. Un
+ * élément positionné se peint par-dessus l'image, et la légende, positionnée
+ * elle aussi mais placée après, reste au-dessus du voile.
+ */
+.survol--voile .cadre::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: rgb(17 16 19 / 0.45);
+    opacity: 0;
+    transition: opacity 0.5s var(--ease-doux);
+    pointer-events: none;
+}
+
+.survol--voile .group:hover .cadre::before,
+.survol--voile .group:focus-visible .cadre::before {
+    opacity: 1;
+}
+
+.survol--noir-et-blanc .cadre img {
+    filter: grayscale(1);
+    transition: filter 0.6s var(--ease-doux);
+}
+
+.survol--noir-et-blanc .group:hover .cadre img,
+.survol--noir-et-blanc .group:focus-visible .cadre img {
+    filter: none;
+}
+
+/*
+ * Les entrées latérales décalent les photos du bord pendant l'animation, et la
+ * bascule les fait paraître plus larges tant qu'elles sont penchées : la grille
+ * rogne en largeur pour que la page ne gagne pas de défilement horizontal.
+ */
+.galerie[data-apparition='fondu-gauche'],
+.galerie[data-apparition='fondu-droite'],
+.galerie[data-apparition='bascule'] {
+    overflow-x: clip;
 }
 
 @utility lien-souligne {

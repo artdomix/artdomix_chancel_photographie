@@ -13,6 +13,11 @@ use Cake\ORM\Entity;
  * @property string|null $chapeau
  * @property string $slug
  * @property string|null $description
+ * @property \App\Model\Enum\EnteteAlbum $entete
+ * @property \App\Model\Enum\PresentationAlbum $presentation
+ * @property int $colonnes
+ * @property \App\Model\Enum\SurvolPhoto $survol
+ * @property \App\Model\Enum\ApparitionPhoto $apparition
  * @property int|null $parent_id
  * @property int|null $lft
  * @property int|null $rght
@@ -45,6 +50,11 @@ class Album extends Entity
         'chapeau' => true,
         'slug' => true,
         'description' => true,
+        'entete' => true,
+        'presentation' => true,
+        'colonnes' => true,
+        'survol' => true,
+        'apparition' => true,
         'parent_id' => true,
         'lft' => true,
         'rght' => true,

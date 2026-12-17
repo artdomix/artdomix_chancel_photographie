@@ -1,7 +1,7 @@
 <?php
 /**
- * Vignette d'une exposition, partagée entre la liste des expositions en cours et
- * celle des expositions passées.
+ * Une exposition dans la liste, sous forme de ligne : date, titre, lieu, et la
+ * vignette en bout de ligne.
  *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Exposition $exposition
@@ -21,22 +21,25 @@ $periode = match (true) {
     ),
 };
 ?>
-<article data-anim-item>
-    <a href="<?= h($url) ?>">
+<article data-anim-item class="group border-b border-trait">
+    <a href="<?= h($url) ?>"
+       class="grid items-center gap-6 py-8 md:grid-cols-[12rem_minmax(0,1fr)_10rem] md:gap-10 md:py-10">
+        <p class="text-encre-douce"><?= h($periode !== '' ? $periode : 'Date à venir') ?></p>
+        <div>
+            <h3 class="text-3xl tracking-[-0.035em] transition-transform duration-500 group-hover:translate-x-2 md:text-4xl">
+                <?= h($exposition->titre) ?>
+            </h3>
+            <?php if ($exposition->lieu) : ?>
+                <p class="mt-2 text-encre-douce"><?= h($exposition->lieu) ?></p>
+            <?php endif; ?>
+        </div>
         <?php if ($exposition->photo !== null) : ?>
-            <?= $this->Photo->image($exposition->photo, 'grid', [
-                'class' => 'w-full',
-                'sizes' => '(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw',
-            ]) ?>
+            <div class="cadre aspect-[4/3] w-40">
+                <?= $this->Photo->image($exposition->photo, 'thumb', [
+                    'class' => 'absolute inset-0 h-full w-full object-cover',
+                    'sizes' => '160px',
+                ]) ?>
+            </div>
         <?php endif; ?>
-        <h3 class="mt-4 text-lg hover:text-corail"><?= h($exposition->titre) ?></h3>
     </a>
-
-    <?php if ($exposition->lieu) : ?>
-        <p class="mt-1 text-sm text-gris"><?= h($exposition->lieu) ?></p>
-    <?php endif; ?>
-
-    <?php if ($periode !== '') : ?>
-        <p class="mt-1 text-sm text-gris"><?= h($periode) ?></p>
-    <?php endif; ?>
 </article>

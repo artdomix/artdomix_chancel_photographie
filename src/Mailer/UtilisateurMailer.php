@@ -27,4 +27,24 @@ class UtilisateurMailer extends Mailer
             ->viewBuilder()
             ->setTemplate('reinitialisation');
     }
+
+    /**
+     * Lien d'accès envoyé depuis l'administration : à la création d'un compte,
+     * ou pour qu'un client choisisse un nouveau mot de passe. Distinct de la
+     * réinitialisation, que le destinataire n'a pas demandée lui-même.
+     *
+     * @param \App\Model\Entity\User $utilisateur Destinataire.
+     * @param string $lien URL absolue où choisir le mot de passe.
+     * @param int $jours Durée de validité du lien.
+     * @return void
+     */
+    public function acces(User $utilisateur, string $lien, int $jours): void
+    {
+        $this->setTo($utilisateur->email, $utilisateur->nom_complet)
+            ->setSubject(__('Votre accès à l\'espace Chancel Photographie'))
+            ->setEmailFormat('both')
+            ->setViewVars(['utilisateur' => $utilisateur, 'lien' => $lien, 'jours' => $jours])
+            ->viewBuilder()
+            ->setTemplate('acces');
+    }
 }

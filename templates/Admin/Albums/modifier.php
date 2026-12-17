@@ -1,5 +1,9 @@
 <?php
 
+use App\Model\Enum\ApparitionPhoto;
+use App\Model\Enum\EnteteAlbum;
+use App\Model\Enum\PresentationAlbum;
+use App\Model\Enum\SurvolPhoto;
 use App\Model\Enum\VisibiliteAlbum;
 
 /**
@@ -42,6 +46,53 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-cor
     <?= $this->Form->control('parent_id', ['type' => 'select', 'options' => $parents, 'empty' => '— Racine —', 'label' => ['text' => 'Album parent', 'class' => 'mb-2 block text-sm text-gris'], 'class' => $champ]) ?>
     <?= $this->Form->control('visibilite', ['type' => 'select', 'options' => VisibiliteAlbum::options(), 'label' => ['class' => 'mb-2 block text-sm text-gris'], 'class' => $champ]) ?>
     <?= $this->Form->control('actif', ['label' => ['text' => 'En ligne', 'class' => 'text-sm text-gris']]) ?>
+
+    <?php
+    // Présentation de la page publique, à la manière des réglages de
+    // portfolio d'Ohio. Les valeurs par défaut reproduisent l'ancienne page.
+    ?>
+    <div class="space-y-5 border-t border-white/10 pt-6">
+        <h2 class="font-display text-sm uppercase tracking-titre text-blanc-casse">Présentation</h2>
+
+        <?= $this->element('choix_decrits', [
+            'champ' => 'entete',
+            'legende' => 'Ouverture de la page',
+            'aide' => 'Sans photo de couverture, la page s\'ouvre toujours en version sobre.',
+            'cas' => EnteteAlbum::cases(),
+        ]) ?>
+
+        <?= $this->element('choix_decrits', [
+            'champ' => 'presentation',
+            'legende' => 'Mise en page des photos',
+            'cas' => PresentationAlbum::cases(),
+        ]) ?>
+
+        <div class="grid gap-5 sm:grid-cols-3">
+            <?= $this->Form->control('colonnes', [
+                'type' => 'select',
+                'options' => [2 => '2', 3 => '3', 4 => '4', 5 => '5'],
+                'label' => ['text' => 'Colonnes', 'class' => 'mb-2 block text-sm text-gris'],
+                'class' => $champ,
+            ]) ?>
+            <?= $this->Form->control('survol', [
+                'type' => 'select',
+                'options' => SurvolPhoto::options(),
+                'label' => ['text' => 'Effet au survol', 'class' => 'mb-2 block text-sm text-gris'],
+                'class' => $champ,
+            ]) ?>
+            <?= $this->Form->control('apparition', [
+                'type' => 'select',
+                'options' => ApparitionPhoto::options(),
+                'label' => ['text' => 'Apparition', 'class' => 'mb-2 block text-sm text-gris'],
+                'class' => $champ,
+            ]) ?>
+        </div>
+        <p class="-mt-2 text-xs text-gris">
+            Colonnes, survol et apparition s'appliquent aux quatre grilles ; les
+            trois autres mises en page ont leur propre animation. Sur mobile, les
+            grilles gardent deux colonnes.
+        </p>
+    </div>
     <?= $this->Form->button('Enregistrer', ['class' => 'bg-corail px-6 py-2 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre']) ?>
 <?= $this->Form->end() ?>
 

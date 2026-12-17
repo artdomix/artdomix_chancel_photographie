@@ -4,81 +4,94 @@
  * @var \App\Model\Entity\Message $message
  * @var array $demandes
  */
-
-$champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
-$label = 'mb-2 block text-sm text-gris';
 ?>
 <?= $this->Seo->partage([
     'titre' => 'Contact — Chancel Photographie',
     'description' => 'Prendre contact pour un shooting, un tirage ou un projet.',
 ]) ?>
 
-<section class="mx-auto max-w-2xl px-6 py-16">
-    <h1 data-anim="titre" class="mb-4 text-3xl md:text-5xl">Contact</h1>
-    <p data-anim class="mb-10 text-gris">
-        Shooting, tirage, exposition ou simple question : écrivez-moi.
-    </p>
+<section class="conteneur grid gap-14 pb-8 pt-10 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-24">
+    <div class="lg:sticky lg:top-28 lg:self-start">
+        <p class="surtitre mb-6" data-anim>Contact</p>
+        <h1 class="titre-page" data-anim="mots">Parlons de votre projet.</h1>
+        <p class="chapo mt-8 max-w-md" data-anim>
+            Shooting, tirage, exposition ou simple question : quelques lignes suffisent pour commencer.
+        </p>
 
-    <?= $this->Form->create($message, ['class' => 'space-y-6']) ?>
-        <div>
+        <ul class="mt-12 space-y-5 border-t border-trait pt-8">
+            <li class="flex gap-4">
+                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+                <span><span class="font-medium">Séances</span> — portrait, mode, automobile, en studio ou en extérieur.</span>
+            </li>
+            <li class="flex gap-4">
+                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+                <span><span class="font-medium">Tirages</span> — sur papier d'art, au format de votre choix.</span>
+            </li>
+            <li class="flex gap-4">
+                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+                <span><span class="font-medium">Presse et partenariats</span> — expositions, publications, collaborations.</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="rounded-[var(--radius-carte)] bg-fond-doux p-6 md:p-12">
+        <?= $this->Form->create($message, ['class' => 'space-y-6']) ?>
             <?= $this->Form->control('demande_id', [
                 'type' => 'select',
                 'options' => $demandes,
                 'empty' => 'Choisir…',
-                'label' => ['text' => 'Nature de la demande', 'class' => $label],
-                'class' => $champ,
+                'label' => ['text' => 'Nature de la demande', 'class' => 'etiquette'],
+                'class' => 'champ',
             ]) ?>
-        </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
-            <?= $this->Form->control('nom', [
-                'label' => ['text' => 'Votre nom', 'class' => $label],
+            <div class="grid gap-6 md:grid-cols-2">
+                <?= $this->Form->control('nom', [
+                    'label' => ['text' => 'Votre nom', 'class' => 'etiquette'],
+                    'required' => true,
+                    'autocomplete' => 'name',
+                    'class' => 'champ',
+                ]) ?>
+                <?= $this->Form->control('email', [
+                    'type' => 'email',
+                    'label' => ['text' => 'Votre e-mail', 'class' => 'etiquette'],
+                    'required' => true,
+                    'autocomplete' => 'email',
+                    'class' => 'champ',
+                ]) ?>
+            </div>
+
+            <div class="grid gap-6 md:grid-cols-2">
+                <?= $this->Form->control('telephone', [
+                    'label' => ['text' => 'Téléphone (facultatif)', 'class' => 'etiquette'],
+                    'autocomplete' => 'tel',
+                    'class' => 'champ',
+                ]) ?>
+                <?= $this->Form->control('sujet', [
+                    'label' => ['text' => 'Sujet', 'class' => 'etiquette'],
+                    'class' => 'champ',
+                ]) ?>
+            </div>
+
+            <?= $this->Form->control('contenu', [
+                'type' => 'textarea',
+                'rows' => 7,
+                'label' => ['text' => 'Votre message', 'class' => 'etiquette'],
                 'required' => true,
-                'autocomplete' => 'name',
-                'class' => $champ,
+                'class' => 'champ',
             ]) ?>
-            <?= $this->Form->control('email', [
-                'type' => 'email',
-                'label' => ['text' => 'Votre e-mail', 'class' => $label],
-                'required' => true,
-                'autocomplete' => 'email',
-                'class' => $champ,
-            ]) ?>
-        </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
-            <?= $this->Form->control('telephone', [
-                'label' => ['text' => 'Téléphone (facultatif)', 'class' => $label],
-                'autocomplete' => 'tel',
-                'class' => $champ,
-            ]) ?>
-            <?= $this->Form->control('sujet', [
-                'label' => ['text' => 'Sujet', 'class' => $label],
-                'class' => $champ,
-            ]) ?>
-        </div>
+            <?php
+            // Captcha mathématique + piège à robots. Pas de service tiers : rien ne
+            // part chez Google, donc rien à déclarer côté RGPD.
+            ?>
+            <div class="rounded-xl border border-trait bg-fond p-5 [&_label]:mb-2 [&_label]:block [&_label]:text-sm [&_label]:font-medium">
+                <?= $this->Captcha->render([
+                    'placeholder' => __('Résultat'),
+                    'class' => 'champ',
+                ]) ?>
+            </div>
 
-        <?= $this->Form->control('contenu', [
-            'type' => 'textarea',
-            'rows' => 7,
-            'label' => ['text' => 'Votre message', 'class' => $label],
-            'required' => true,
-            'class' => $champ,
-        ]) ?>
-
-        <?php
-        // Captcha mathématique + piège à robots. Pas de service tiers : rien ne
-        // part chez Google, donc rien à déclarer côté RGPD.
-        ?>
-        <div class="border border-white/10 bg-noir-carte p-4">
-            <?= $this->Captcha->render([
-                'placeholder' => __('Résultat'),
-                'class' => $champ,
-            ]) ?>
-        </div>
-
-        <?= $this->Form->button('Envoyer', [
-            'class' => 'bg-corail px-8 py-3 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre',
-        ]) ?>
-    <?= $this->Form->end() ?>
+            <?= $this->Form->button('Envoyer le message →', ['class' => 'bouton w-full md:w-auto']) ?>
+        <?= $this->Form->end() ?>
+    </div>
 </section>

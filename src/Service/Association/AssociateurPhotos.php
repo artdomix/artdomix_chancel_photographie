@@ -80,6 +80,12 @@ class AssociateurPhotos
             return false;
         }
 
+        // Sélection pleine : la photo n'est pas ajoutée. L'écran affiche la
+        // limite, et la vignette revient non cochée.
+        if ($this->estPleine($liaison, $cibleId)) {
+            return false;
+        }
+
         // La nouvelle photo se place en fin de sélection : c'est l'ordre dans
         // lequel le photographe l'a choisie, et il peut le corriger ensuite.
         $jonction->saveOrFail($jonction->newEntity(
@@ -116,6 +122,11 @@ class AssociateurPhotos
             ->toList();
 
         $aAjouter = array_values(array_diff($photoIds, $dejaLa));
+
+        if ($liaison->maximum !== null) {
+            $places = $liaison->maximum - $jonction->find()->where([$liaison->cleEtrangere => $cibleId])->count();
+            $aAjouter = array_slice($aAjouter, 0, max(0, $places));
+        }
 
         if ($aAjouter === []) {
             return 0;
@@ -240,6 +251,24 @@ class AssociateurPhotos
             [$liaison->couverture => $photoId],
             ['id' => $cibleId],
         );
+    }
+
+    /**
+     * La sélection a-t-elle atteint le maximum de sa liaison ?
+     *
+     * @param \App\Service\Association\Liaison $liaison Liaison concernée.
+     * @param int $cibleId Identifiant de l'entité porteuse.
+     * @return bool
+     */
+    public function estPleine(Liaison $liaison, int $cibleId): bool
+    {
+        if ($liaison->maximum === null) {
+            return false;
+        }
+
+        return $this->fetchTable($liaison->jonction)->find()
+            ->where([$liaison->cleEtrangere => $cibleId])
+            ->count() >= $liaison->maximum;
     }
 
     /**

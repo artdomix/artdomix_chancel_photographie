@@ -21,6 +21,7 @@ $sections = [
     'Partage' => [
         'Moodboards' => 'Moodboards',
         'Galeries' => 'Galeries client',
+        'Instagram' => 'Instagram',
     ],
     'Publications' => [
         'Articles' => 'Articles',

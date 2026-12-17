@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Model\Enum\ThemeMoodboard;
 use Cake\I18n\DateTime;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
+use Cake\Utility\Text;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Accès aux moodboards par lien de partage.
@@ -22,6 +25,11 @@ class MoodboardsControllerTest extends TestCase
     protected string $tokenPublic = 'jeton-test-public-0000000000';
 
     protected string $tokenPrive = 'jeton-test-prive-00000000000';
+
+    /**
+     * Préfixe des fichiers de photos créées par ces tests, pour les retrouver.
+     */
+    protected const PREFIXE_PHOTOS = 'test-moodboard-theme-';
 
     /**
      * @return void
@@ -58,6 +66,8 @@ class MoodboardsControllerTest extends TestCase
     {
         TableRegistry::getTableLocator()->get('Moodboards')
             ->deleteAll(['share_token IN' => [$this->tokenPublic, $this->tokenPrive]]);
+        TableRegistry::getTableLocator()->get('Photos')
+            ->deleteAll(['fichier LIKE' => self::PREFIXE_PHOTOS . '%']);
 
         parent::tearDown();
     }
@@ -71,6 +81,66 @@ class MoodboardsControllerTest extends TestCase
 
         $this->assertResponseOk();
         $this->assertResponseContains('Moodboard de test public');
+    }
+
+    /**
+     * @return array<string, array{\App\Model\Enum\ThemeMoodboard}>
+     */
+    public static function themes(): array
+    {
+        $themes = [];
+
+        foreach (ThemeMoodboard::cases() as $theme) {
+            $themes[$theme->value] = [$theme];
+        }
+
+        return $themes;
+    }
+
+    /**
+     * Chaque thème a sa propre mise en page : un thème ajouté à l'enum sans
+     * gabarit, ou un gabarit cassé, se verrait ici plutôt que chez un client.
+     *
+     * @param \App\Model\Enum\ThemeMoodboard $theme Thème à rendre.
+     * @return void
+     */
+    #[DataProvider('themes')]
+    public function testChaqueThemeAfficheLesPhotos(ThemeMoodboard $theme): void
+    {
+        $locator = TableRegistry::getTableLocator();
+        $moodboards = $locator->get('Moodboards');
+        $moodboard = $moodboards->find()->where(['share_token' => $this->tokenPublic])->firstOrFail();
+        $moodboard->set('theme', $theme);
+        $moodboards->saveOrFail($moodboard);
+
+        $photos = $locator->get('Photos');
+        $liaisons = $locator->get('MoodboardsPhotos');
+
+        foreach (['aube', 'zenith'] as $ordre => $nom) {
+            $photo = $photos->newEntity(['titre' => 'Photo ' . $nom]);
+            $photo->set('uuid', Text::uuid());
+            $photo->set('fichier', self::PREFIXE_PHOTOS . $nom);
+            $photo->set('extension_origine', 'jpg');
+            $photo->set('largeur', $ordre === 0 ? 1600 : 1067);
+            $photo->set('hauteur', $ordre === 0 ? 1067 : 1600);
+            $photo->set('actif', true);
+            $photos->saveOrFail($photo);
+
+            $liaisons->saveOrFail($liaisons->newEntity([
+                'moodboard_id' => $moodboard->id,
+                'photo_id' => $photo->id,
+                'ordre' => $ordre,
+                'note' => 'Note sur ' . $nom,
+            ]));
+        }
+
+        $this->get('/m/' . $this->tokenPublic);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-theme="' . $theme->value . '"');
+        $this->assertResponseContains('moodboard--' . $theme->value);
+        $this->assertResponseContains('Photo aube');
+        $this->assertResponseContains('Photo zenith');
     }
 
     /**

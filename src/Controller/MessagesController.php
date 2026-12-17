@@ -80,6 +80,8 @@ class MessagesController extends AppController
             }
 
             $this->Flash->error(__('Le message n\'a pas pu être envoyé, merci de vérifier le formulaire.'));
+        } else {
+            $this->preremplir($message);
         }
 
         $demandes = $this->Messages->Demandes->find('list', keyField: 'id', valueField: 'nom')
@@ -91,6 +93,39 @@ class MessagesController extends AppController
         $this->set('title', 'Contact — Chancel Photographie');
 
         return null;
+    }
+
+    /**
+     * Préremplit la nature de la demande et le sujet depuis l'adresse.
+     *
+     * Le bouton « Commander ce tirage » mène ici avec `?demande=achat-tirage`
+     * et la référence du tirage dans `sujet` : sans ce préremplissage, le
+     * visiteur devait recopier lui-même ce qu'il venait de choisir, et le
+     * photographe recevait une commande sans savoir de quel tirage il s'agissait.
+     *
+     * @param \App\Model\Entity\Message $message Message vierge à préremplir.
+     * @return void
+     */
+    protected function preremplir(Message $message): void
+    {
+        $slug = (string)$this->request->getQuery('demande', '');
+
+        if ($slug !== '') {
+            $demande = $this->Messages->Demandes->find()
+                ->where(['Demandes.slug' => $slug, 'Demandes.actif' => true])
+                ->first();
+
+            if ($demande !== null) {
+                $message->demande_id = $demande->id;
+            }
+        }
+
+        // Tronqué à la longueur de la colonne : l'adresse vient de l'extérieur.
+        $sujet = trim((string)$this->request->getQuery('sujet', ''));
+
+        if ($sujet !== '') {
+            $message->sujet = mb_substr($sujet, 0, 190);
+        }
     }
 
     /**

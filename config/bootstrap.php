@@ -245,10 +245,17 @@ Inflector::rules('uninflected', ['config']);
  * fragment plutôt qu'une page entière. Même principe que les détecteurs
  * `mobile`/`tablet` de l'ancien site, mais sans dépendance externe — htmx
  * annonce ses requêtes avec l'en-tête HX-Request.
+ *
+ * Une exception : quand htmx recharge une adresse de son historique (retour
+ * arrière sur la recherche, dont chaque frappe est inscrite dans l'historique),
+ * il envoie aussi HX-Request mais attend une page entière, qu'il substitue à
+ * celle affichée. Lui servir un fragment laissait une page sans en-tête ni
+ * formulaire.
  */
 ServerRequest::addDetector(
     'htmx',
-    fn(ServerRequest $request): bool => $request->getHeaderLine('HX-Request') === 'true',
+    fn(ServerRequest $request): bool => $request->getHeaderLine('HX-Request') === 'true'
+        && $request->getHeaderLine('HX-History-Restore-Request') !== 'true',
 );
 
 // set a custom date and time format

@@ -18,6 +18,7 @@ use Cake\ORM\Entity;
  * @property string $video_ref
  * @property int|null $duree
  * @property bool $actif
+ * @property bool $principale
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime|null $modified
  *
@@ -45,6 +46,7 @@ class Video extends Entity
         'video_ref' => true,
         'duree' => true,
         'actif' => true,
+        'principale' => true,
         'created' => true,
         'modified' => true,
         'typevideo' => true,

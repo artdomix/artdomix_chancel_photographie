@@ -91,6 +91,7 @@ class BackOfficeTest extends TestCase
         'tags' => true,
         'moodboards' => true,
         'galeries' => true,
+        'instagram' => true,
         'articles' => true,
         'commentaires' => false,
         'pages' => true,

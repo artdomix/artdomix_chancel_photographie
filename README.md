@@ -137,10 +137,18 @@ Puis appliquer le schéma :
 ```bash
 bin/cake migrations migrate
 bin/cake migrations migrate -p Captcha
+bin/cake schema_cache clear
 ```
 
+La dernière commande vide le cache de la structure des tables, conservé un an
+en production. À relancer après **chaque** migration : une table dont une
+colonne ajoutée n'est pas encore connue du cache refuse de se charger, et les
+pages qui s'en servent tombent en erreur (les albums, par exemple, après
+l'ajout de leurs réglages de présentation).
+
 Si la ligne de commande n'est pas disponible, exporter le schéma depuis un
-environnement local (`mysqldump --no-data`) et l'importer via phpMyAdmin.
+environnement local (`mysqldump --no-data`) et l'importer via phpMyAdmin, puis
+vider le dossier `tmp/cache/models/`.
 
 ### 4. Créer les comptes
 
@@ -165,6 +173,47 @@ $u->role = \App\Model\Enum\Role::Admin;
 $users->saveOrFail($u);
 ```
 
+### 5. Contenu de départ
+
+```bash
+bin/cake seeds run PagesInformationsSeed
+bin/cake seeds run VideosSeed
+```
+
+Le premier crée les pages Conditions, Poser pour moi, Aide pour les poses et
+À propos, reprises du site Inspiration ; le second, les quatre vidéos de
+l'ancien site, dont « Backstage shooting R6 », vidéo principale de l'accueil.
+Les deux seeds sont rejouables sans risque, avec `--force` (le plugin ne
+relance pas de lui-même un seed déjà passé) : une page ou une vidéo déjà
+présente n'est jamais écrasée, une modification faite dans l'administration
+est donc conservée.
+
+Trois de ces vidéos sont sur Vimeo ; la quatrième, la reprise au piano de
+Lucien Hua, est un fichier hébergé par le site. Comme toute image ou vidéo, il
+n'est pas dans le dépôt : déposer `lucien-hua.mp4` (56 Mo) par FTP dans
+`webroot/media/videos/`. Une vidéo hébergée s'ajoute de même depuis
+Administration → Vidéos, plateforme « Fichier vidéo », avec le seul nom du
+fichier comme identifiant.
+
+Le portfolio de l'ancien site se reprend avec :
+
+```bash
+bin/cake importer_portfolio --simulation   # ce qui serait importé
+bin/cake importer_portfolio
+```
+
+Ses rubriques (Shooting, Voyage, AutoMoto, Personal, Work) deviennent des
+albums racines, ses albums des sous-albums avec leur texte « à propos » et leur
+couverture. Ses photos sont téléchargées en 2048 px et passent par le même
+import qu'un envoi depuis l'administration. La commande est rejouable : une
+photo déjà rangée n'est pas retéléchargée, un album existant est complété sans
+être renommé.
+
+⚠️ Elle lit l'ancien site **en ligne** : à lancer avant que le nouveau site ne
+le remplace sur le même domaine, ou avec `--source` vers une copie de l'ancien
+site. Compter environ 300 Mo de téléchargement et plusieurs dizaines de
+minutes de traitement.
+
 ### Checklist de mise en ligne
 
 - [ ] `debug` à `false`
@@ -181,6 +230,102 @@ $users->saveOrFail($u);
 - [ ] `/sitemap.xml` et `/robots.txt` répondent sur le domaine de production
 - [ ] page d'accueil ouverte une fois **sans cache** : les appels à
       `cdn.jsdelivr.net` doivent tous répondre 200 (styles et animations)
+- [ ] `webroot/media/instagram/` inscriptible, si la publication Instagram sert
+- [ ] tâche planifiée `instagram publier` en place (voir ci-dessous)
+
+## Instagram : préparer, planifier, publier
+
+Administration → **Instagram** prépare des posts — une photo ou un carrousel de
+dix photos au plus —, les publie tout de suite ou les planifie. Le bouton
+« Préparer un post Instagram » de la fiche d'une photo crée un brouillon déjà
+légendé (titre, description, tags en mots-dièse).
+
+### Ce qu'il faut côté Instagram
+
+- un compte Instagram **professionnel** (créateur ou entreprise) ;
+- une application Meta autorisée à publier, et un **jeton d'accès longue
+  durée** pour ce compte ;
+- l'identifiant numérique du compte (`ig-user-id`).
+
+Ces trois éléments vont dans `config/app_local.php`, section `Instagram`
+(modèle dans `app_local.example.php`). Le bouton « Vérifier la connexion » de
+l'écran Instagram confirme qu'ils sont acceptés.
+
+Instagram **télécharge lui-même** les images depuis le site : la publication
+ne peut fonctionner que depuis une adresse joignable sur Internet
+(`App.fullBaseUrl` ou `Instagram.urlPublique`), jamais depuis un poste local.
+Les images envoyées sont préparées dans `webroot/media/instagram/` — JPEG de
+1 080 px, entre 4:5 et 1,91:1, avec marges ou recadrage au choix — puis
+supprimées une fois le post en ligne.
+
+### La tâche planifiée
+
+Un mutualisé n'a pas de processus permanent : les publications planifiées
+partent quand une tâche cron lance cette commande, toutes les 5 à 10 minutes.
+
+```bash
+php /chemin/du/site/bin/cake.php instagram publier
+```
+
+Sans tâche planifiée, l'écran Instagram signale les publications en retard et
+propose de les publier à la main. Une publication interrompue en cours d'envoi
+passe en échec, avec la consigne de vérifier sur Instagram qu'elle n'est pas
+déjà en ligne avant de réessayer : la relancer seule risquerait un doublon.
+
+Le jeton longue durée **expire** (environ 60 jours pour un jeton « Instagram
+Login ») : à renouveler dans `app_local.php` avant échéance, sinon les
+publications passent en échec avec le message d'Instagram.
+
+## Réglages du site public
+
+Depuis Administration → **Réglages**, quelques clés pilotent le thème :
+
+- `reseaux.instagram`, `reseaux.facebook`, `reseaux.linkedin`,
+  `reseaux.youtube`, `reseaux.vimeo`, `reseaux.behance` : adresses complètes
+  (`https://…`) des profils, affichées dans le menu, la barre latérale et le
+  pied de page. Une clé absente ou une adresse invalide n'affiche rien.
+
+Les **séances** (Administration → Shootings) et leurs **modèles** cochés « en
+ligne » apparaissent sur `/seances`. Un modèle retiré n'y est plus nommé, et
+l'album d'une séance n'est montré que s'il est public.
+
+### Vidéo de l'accueil
+
+L'accueil présente une vidéo dans un bloc « Blog vidéo » : une grande
+couverture avec son bouton de lecture, et les trois vidéos suivantes à côté.
+Elle se choisit dans Administration → **Vidéos**, case « Vidéo principale de
+l'accueil » : une seule à la fois, cocher une vidéo la retire de la précédente.
+Sans vidéo cochée, c'est la plus récente qui s'affiche. La couverture est la
+vignette de la vidéo ; à défaut, une photo de la sélection. Le lecteur s'ouvre
+en fenêtre et ne contacte YouTube ou Vimeo qu'au clic.
+
+### Présentation des albums
+
+Chaque album se règle dans Administration → **Albums**, rubrique
+« Présentation ». Ces réglages reprennent ceux du portfolio du thème Ohio :
+
+- **ouverture de la page** : couverture encadrée, couverture plein écran, écran
+  partagé ou version sobre. Sans photo de couverture, la page s'ouvre toujours
+  en version sobre ;
+- **mise en page des photos** : quatre grilles (mosaïque en colonnes, grille
+  régulière recadrée en 4:5, grille métro, rangées justifiées) qui se chargent
+  au fil du défilement, et trois scènes qui montrent la série d'un seul tenant
+  (défilement horizontal, diaporama plein écran, écran partagé) ;
+- pour les grilles : **colonnes** (2 à 5 sur grand écran, toujours 2 sur
+  mobile), **effet au survol** (zoom, voile, noir et blanc, inclinaison en
+  relief, aucun) et **apparition** (fondu, depuis la gauche ou la droite,
+  rideau, bascule, zoom, aucune).
+
+Les valeurs par défaut redonnent la page d'origine. Les recadrages ne touchent
+que les vignettes : la lightbox et la fiche montrent la photo entière.
+
+### Thèmes des moodboards
+
+Huit thèmes d'animation, au choix dans le formulaire du moodboard : mosaïque
+animée, mur en parallaxe, carrousel épinglé, grille cinétique, et quatre repris
+d'Ohio — diaporama plein écran, écran partagé, cartes en relief, bandeaux
+défilants. Chacun reste lisible sans JavaScript et se fige pour qui a demandé
+moins d'animations.
 
 ## Dépannage
 
@@ -218,7 +363,7 @@ détermine les URL absolues (plan de site, e-mails, liens de partage).
 
 ## Points non vérifiables hors production
 
-Cinq éléments n'ont pas pu être testés pendant le développement et sont à
+Six éléments n'ont pas pu être testés pendant le développement et sont à
 contrôler au premier déploiement :
 
 1. la version exacte de MySQL de l'hébergeur (le code s'en tient au
@@ -228,7 +373,10 @@ contrôler au premier déploiement :
 4. l'envoi SMTP réel ;
 5. le chargement effectif des assets CDN — l'environnement de développement
    n'avait pas d'accès sortant vers `cdn.jsdelivr.net`, les URL ont donc été
-   construites d'après les paquets npm officiels mais jamais appelées.
+   construites d'après les paquets npm officiels mais jamais appelées ;
+6. la publication Instagram réelle : l'enchaînement est testé contre un faux
+   client, mais aucun appel n'a été fait à l'API de Meta (compte, jeton,
+   version d'API `v23.0` par défaut et quotas restent à valider en production).
 
 ## Licence
 

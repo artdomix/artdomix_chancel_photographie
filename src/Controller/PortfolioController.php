@@ -102,10 +102,13 @@ class PortfolioController extends AppController
             ->orderBy(['Albums.lft' => 'ASC'])
             ->all();
 
-        $photos = $this->paginate(
-            $this->photosDeLAlbum($album->id),
-            ['limit' => self::PAR_PAGE],
-        );
+        // Une scène (défilement, diaporama, écran partagé) montre la série d'un
+        // seul tenant : son défilement est piloté par l'animation, il n'y a
+        // pas de bas de grille où charger la page suivante.
+        $scene = $album->presentation->estScene();
+        $photos = $scene
+            ? $this->photosDeLAlbum($album->id)->all()->toList()
+            : $this->paginate($this->photosDeLAlbum($album->id), ['limit' => self::PAR_PAGE]);
 
         // Fil d'Ariane reconstitué depuis l'arbre plutôt que depuis l'URL : une
         // URL bricolée à la main ne peut pas fabriquer un faux chemin.
@@ -114,8 +117,19 @@ class PortfolioController extends AppController
         $this->set(compact('album', 'sousAlbums', 'photos', 'ancetres'));
         $this->set('title', $album->nom . ' — Portfolio — Chancel Photographie');
 
-        // Requête htmx de pagination : on ne renvoie que la grille.
+        // Requête htmx de pagination : on ne renvoie que la grille, avec les
+        // réglages de la première page pour la prolonger à l'identique. Sans
+        // `paginer`, la page reçue ne portait pas le bloc de chargement suivant
+        // et le défilement infini s'arrêtait à la deuxième page.
         if ($this->request->is('htmx')) {
+            $this->set([
+                'paginer' => !$scene,
+                'serie' => $album->slug,
+                'presentation' => $album->presentation->value,
+                'colonnes' => $album->colonnes,
+                'survol' => $album->survol->value,
+                'apparition' => $album->apparition->value,
+            ]);
             $this->render('/element/grille_photos');
         }
     }
@@ -186,7 +200,10 @@ class PortfolioController extends AppController
         $this->set(compact('tag', 'photos'));
         $this->set('title', $tag->nom . ' — Chancel Photographie');
 
+        // Même raison que pour les albums : sans `paginer`, la deuxième page
+        // aurait été la dernière.
         if ($this->request->is('htmx')) {
+            $this->set('paginer', true);
             $this->render('/element/grille_photos');
         }
     }
@@ -200,6 +217,7 @@ class PortfolioController extends AppController
     {
         $terme = trim((string)$this->request->getQuery('q', ''));
         $photos = [];
+        $total = 0;
 
         if ($terme !== '') {
             $photos = $this->paginate(
@@ -208,16 +226,29 @@ class PortfolioController extends AppController
                     ->contain(['Exifs']),
                 ['limit' => self::PAR_PAGE],
             );
+            // Le compteur annonce toutes les photos trouvées, pas seulement
+            // celles de la page affichée : il affichait 24 pour 60 résultats.
+            $total = (int)$photos->totalCount();
         }
 
         $tags = $this->fetchTable('Tags')->find()->orderBy(['type' => 'ASC', 'nom' => 'ASC'])->all();
 
-        $this->set(compact('terme', 'photos', 'tags'));
+        $this->set(compact('terme', 'photos', 'total', 'tags'));
         $this->set('title', 'Recherche — Chancel Photographie');
 
-        // La recherche au fil de la frappe ne rafraîchit que les résultats.
+        // Deux échanges htmx arrivent ici. La frappe remplace tout le bloc des
+        // résultats, compteur compris : le formulaire vise `#resultats`, ce
+        // qu'annonce l'en-tête HX-Target. Le chargement de la page suivante, lui,
+        // ne remplace que son bloc de chargement, au bas de la grille : il ne
+        // doit recevoir que la suite de la grille. Lui renvoyer le bloc entier
+        // répétait le compteur et le bloc au milieu des photos.
         if ($this->request->is('htmx')) {
-            $this->render('/element/resultats_recherche');
+            if ($this->request->getHeaderLine('HX-Target') === 'resultats') {
+                $this->render('/element/resultats_recherche');
+            } else {
+                $this->set('paginer', true);
+                $this->render('/element/grille_photos');
+            }
         }
     }
 

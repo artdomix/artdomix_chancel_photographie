@@ -128,6 +128,8 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/expositions/*', ['controller' => 'Editorial', 'action' => 'exposition']);
         $builder->connect('/videos', ['controller' => 'Editorial', 'action' => 'videos']);
         $builder->connect('/videos/*', ['controller' => 'Editorial', 'action' => 'video']);
+        $builder->connect('/seances', ['controller' => 'Editorial', 'action' => 'seances']);
+        $builder->connect('/seances/*', ['controller' => 'Editorial', 'action' => 'seance']);
 
         /*
          * Référencement. Générés à la demande : le volume reste modeste et un

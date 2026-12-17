@@ -45,12 +45,18 @@ class ArticlesController extends CrudController
                 'rows' => 3,
                 'aide' => 'Résumé affiché dans la liste du blog et dans les aperçus de partage.',
             ],
-            'contenu' => ['type' => 'textarea', 'rows' => 18, 'aide' => 'HTML accepté.'],
+            'contenu' => [
+                'type' => 'textarea',
+                'rows' => 18,
+                'editeur' => true,
+                'aide' => 'Titres, listes, liens et photos de la photothèque. Le bouton </> montre le code HTML.',
+            ],
             'photo_id' => [
                 'type' => 'select',
                 'options' => $this->listePhotos(),
                 'empty' => '— Aucune illustration —',
                 'label' => 'Illustration',
+                'selecteurPhoto' => true,
             ],
             'auteur_id' => [
                 'type' => 'select',

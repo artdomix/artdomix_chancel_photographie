@@ -123,17 +123,29 @@ class PhotoHelper extends Helper
         $fiche = '/photo/' . $photo->slug . ($serie !== '' ? '?serie=' . rawurlencode($serie) : '');
         unset($options['serie']);
 
+        // La légende apparaît sur l'image au survol, comme sur les grilles de
+        // projets d'Ohio ; elle reste dans l'`aria-label` pour qui ne voit pas.
+        $surImpression = $legende === '' ? '' : sprintf(
+            '<span class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t '
+            . 'from-black/65 via-black/10 to-transparent p-4 pt-16 text-left text-sm font-medium text-white '
+            . 'opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100">'
+            . '%s</span>',
+            h($legende),
+        );
+
         return sprintf(
-            '<button type="button" class="group block w-full overflow-hidden" '
+            '<button type="button" class="group block w-full text-left" '
             . 'data-lightbox data-lightbox-legende="%s" data-lightbox-fiche="%s" '
-            . 'data-anim-item aria-label="%s">%s</button>',
+            . 'data-anim-item data-curseur="%s" aria-label="%s"><span class="cadre block">%s%s</span></button>',
             h($legende),
             h($this->Url->build($fiche)),
+            h(__('Voir')),
             h(__('Agrandir : {0}', $legende !== '' ? $legende : __('photo'))),
             $this->image($photo, 'grid', $options + [
-                'class' => 'w-full transition-transform duration-700 ease-out group-hover:scale-105',
+                'class' => 'block h-auto w-full',
                 'lightbox' => true,
             ]),
+            $surImpression,
         );
     }
 
@@ -194,10 +206,13 @@ class PhotoHelper extends Helper
     /**
      * Ratio largeur/hauteur, avec un repli en 3:2 quand les dimensions manquent.
      *
+     * Public pour les gabarits qui dimensionnent une vignette d'après sa
+     * photo, comme le carrousel des moodboards.
+     *
      * @param \App\Model\Entity\Photo $photo Photo concernée.
      * @return float
      */
-    protected function ratio(Photo $photo): float
+    public function ratio(Photo $photo): float
     {
         if (!$photo->largeur || !$photo->hauteur) {
             return 1.5;

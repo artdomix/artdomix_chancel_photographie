@@ -15,6 +15,14 @@
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail';
 $label = ['class' => 'mb-2 block text-sm text-gris'];
+
+// L'éditeur de texte (Summernote et jQuery) n'est chargé que si un champ le
+// demande : les autres formulaires n'ont pas à porter ses 300 Ko.
+$editeur = array_filter($champs, fn(array $options): bool => !empty($options['editeur'])) !== [];
+
+if ($editeur) {
+    $this->append('script', $this->Assets->editeur());
+}
 ?>
 <div class="mb-8">
     <a class="lien-souligne text-sm text-gris"
@@ -26,7 +34,7 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
     </h1>
 </div>
 
-<?= $this->Form->create($entite, ['class' => 'max-w-xl space-y-5']) ?>
+<?= $this->Form->create($entite, ['class' => ($editeur ? 'max-w-4xl' : 'max-w-xl') . ' space-y-5']) ?>
     <?php foreach ($champs as $nom => $options) : ?>
         <?php
         // Une case à cocher ne prend ni la bordure ni la largeur d'un champ
@@ -45,10 +53,32 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
         }
 
         $aide = $options['aide'] ?? null;
-        unset($options['aide']);
+        $selecteurPhoto = !empty($options['selecteurPhoto']);
+        $photoActuelle = $options['photoActuelle'] ?? null;
+
+        if (!empty($options['editeur'])) {
+            // Repéré par `chancel-admin.js`, qui y installe Summernote ; la
+            // valeur est l'adresse de la photothèque, pour le bouton « Photo ».
+            // Sans le script, c'est un champ de saisie ordinaire, HTML compris.
+            $options['data-editeur'] = $this->Url->build([
+                'prefix' => 'Admin',
+                'controller' => 'Photos',
+                'action' => 'choisir',
+            ]);
+        }
+
+        unset($options['aide'], $options['editeur'], $options['selecteurPhoto'], $options['photoActuelle']);
         ?>
         <div>
-            <?= $this->Form->control($nom, $options) ?>
+            <?php if ($selecteurPhoto) : ?>
+                <?= $this->element('admin/selecteur_photo', [
+                    'nom' => $nom,
+                    'options' => $options,
+                    'photo' => $photoActuelle,
+                ]) ?>
+            <?php else : ?>
+                <?= $this->Form->control($nom, $options) ?>
+            <?php endif; ?>
             <?php if ($aide !== null) : ?>
                 <p class="mt-1 text-xs text-gris"><?= h($aide) ?></p>
             <?php endif; ?>

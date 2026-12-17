@@ -44,6 +44,14 @@ class AssetsHelper extends Helper
         'flip' => 'gsap@3.15.0/dist/Flip.min.js',
         'leaflet' => 'leaflet@1.9.4/dist/leaflet.js',
         'leaflet_css' => 'leaflet@1.9.4/dist/leaflet.css',
+        // Éditeur de texte du back-office. Summernote dépend de jQuery, qui
+        // n'est chargé que là. jQuery reste en 3.x : Summernote 0.9 a été
+        // écrit pour cette branche, la 4 retire des fonctions qu'il pourrait
+        // appeler un jour.
+        'jquery' => 'jquery@3.8.0/dist/jquery.min.js',
+        'summernote' => 'summernote@0.9.1/dist/summernote-lite.min.js',
+        'summernote_css' => 'summernote@0.9.1/dist/summernote-lite.min.css',
+        'summernote_fr' => 'summernote@0.9.1/dist/lang/summernote-fr-FR.min.js',
     ];
 
     /**
@@ -63,6 +71,21 @@ class AssetsHelper extends Helper
         '@fontsource/open-sans@5.3.0/latin-300.css',
         '@fontsource/open-sans@5.3.0/latin-400.css',
         '@fontsource/open-sans@5.3.0/latin-600.css',
+    ];
+
+    /**
+     * Polices du front public, en plus des précédentes.
+     *
+     * Inter porte l'habillage inspiré d'Ohio : une linéale neutre, dessinée
+     * pour l'écran, qui supporte d'être serrée en très grand corps. Trois
+     * graisses seulement — texte, intermédiaire, titres.
+     *
+     * @var array<string>
+     */
+    protected const POLICES_SITE = [
+        '@fontsource/inter@5.3.2/latin-400.css',
+        '@fontsource/inter@5.3.2/latin-500.css',
+        '@fontsource/inter@5.3.2/latin-600.css',
     ];
 
     /**
@@ -102,6 +125,26 @@ class AssetsHelper extends Helper
     }
 
     /**
+     * Ce que seul le front public charge, à placer avant `base()` : le choix
+     * du mode clair ou sombre, puis ses polices.
+     *
+     * Le script de mode est le seul à ne pas être différé : il doit poser
+     * l'attribut `data-theme` avant que la page ne s'affiche.
+     *
+     * @return string
+     */
+    public function site(): string
+    {
+        $sortie = $this->Html->script('/js/chancel-theme-init.js');
+
+        foreach (self::POLICES_SITE as $police) {
+            $sortie .= $this->Html->css(self::CDN . $police);
+        }
+
+        return $sortie;
+    }
+
+    /**
      * Bibliothèques et script du front public.
      *
      * @return string
@@ -127,6 +170,21 @@ class AssetsHelper extends Helper
     {
         return $this->script('htmx')
             . $this->Html->script('/js/chancel-admin.js', ['defer' => true]);
+    }
+
+    /**
+     * Éditeur de texte riche (Summernote), chargé seulement sur les formulaires
+     * qui en ont un. La version « lite » se passe de Bootstrap ; l'initialisation
+     * est dans `chancel-admin.js`, différé, donc exécuté après ces scripts.
+     *
+     * @return string
+     */
+    public function editeur(): string
+    {
+        return $this->Html->css(self::CDN . self::LIBS['summernote_css'])
+            . $this->script('jquery')
+            . $this->script('summernote')
+            . $this->script('summernote_fr');
     }
 
     /**

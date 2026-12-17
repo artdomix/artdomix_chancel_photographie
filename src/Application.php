@@ -16,11 +16,14 @@ declare(strict_types=1);
  */
 namespace App;
 
+use App\Command\ImporterPortfolioCommand;
+use App\Command\InstagramPublierCommand;
 use App\Middleware\HostHeaderMiddleware;
 use App\Service\Image\DerivativeGenerator;
 use App\Service\Image\ExifReader;
 use App\Service\Image\PhotoUploader;
 use App\Service\Image\UploadValidator;
+use App\Service\Instagram\PublicateurInstagram;
 use Authentication\AuthenticationService;
 use Authentication\AuthenticationServiceInterface;
 use Authentication\AuthenticationServiceProviderInterface;
@@ -222,6 +225,13 @@ class Application extends BaseApplication implements
             ->addArgument(DerivativeGenerator::class)
             ->addArgument(ExifReader::class)
             ->addArgument(UploadValidator::class);
+
+        // Déclaré par fabrique : le publicateur lit la configuration et les
+        // dossiers de l'application, et les tests le remplacent sans toucher au
+        // contrôleur.
+        $container->add(PublicateurInstagram::class, fn() => PublicateurInstagram::parDefaut());
+        $container->add(InstagramPublierCommand::class)->addArgument(PublicateurInstagram::class);
+        $container->add(ImporterPortfolioCommand::class)->addArgument(PhotoUploader::class);
     }
 
     /**

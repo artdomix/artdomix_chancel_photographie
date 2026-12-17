@@ -46,4 +46,27 @@ class Tirage extends Entity
         'photo' => true,
         'typetirage' => true,
     ];
+
+    /**
+     * Désignation lisible du tirage, reprise comme sujet d'une commande.
+     *
+     * Elle doit suffire au photographe pour savoir quoi tirer sans ouvrir le
+     * site : la photo, puis ce qui distingue ce tirage des autres de la même
+     * photo — type, format, papier.
+     *
+     * @return string
+     */
+    public function reference(): string
+    {
+        $details = array_filter([
+            $this->typetirage?->nom,
+            $this->format,
+            $this->papier,
+        ]);
+
+        $titre = $this->photo?->titre ?: __('photo n° {0}', $this->photo_id);
+        $reference = __('Commande de tirage : « {0} »', $titre);
+
+        return $details === [] ? $reference : $reference . ' — ' . implode(', ', $details);
+    }
 }

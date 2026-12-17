@@ -12,21 +12,24 @@
     'type' => 'article',
 ]) ?>
 
-<article class="mx-auto max-w-3xl px-6 py-16">
-    <h1 data-anim="titre" class="mb-10 text-3xl md:text-5xl"><?= h($page->titre) ?></h1>
+<?= $this->element('entete_page', [
+    'surtitre' => 'Informations',
+    'titre' => $page->titre,
+]) ?>
+
+<article class="conteneur grid gap-10 md:grid-cols-[13rem_minmax(0,1fr)] lg:gap-20">
+    <aside class="text-sm text-encre-douce">
+        <?php if ($page->modified !== null) : ?>
+            Dernière mise à jour le <?= h($page->modified->format('d/m/Y')) ?>.
+        <?php endif; ?>
+    </aside>
 
     <?php
     // Contenu saisi en HTML depuis l'administration, donc affiché tel quel. La
     // section n'est accessible qu'aux administrateurs : c'est le photographe qui
     // écrit ces pages, pas un visiteur.
     ?>
-    <div class="prose-chancel space-y-4 leading-relaxed">
+    <div class="prose-chancel max-w-3xl">
         <?= $page->contenu ?>
     </div>
-
-    <?php if ($page->modified !== null) : ?>
-        <p class="mt-12 text-sm text-gris">
-            Dernière mise à jour le <?= h($page->modified->format('d/m/Y')) ?>.
-        </p>
-    <?php endif; ?>
 </article>

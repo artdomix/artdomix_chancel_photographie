@@ -90,7 +90,11 @@ return [
      * enable timestamping regardless of debug value.
      */
     'Asset' => [
-        //'timestamp' => true,
+        // Toujours, y compris en production : le CSS et le JS du site sont des
+        // sources éditées à la main et déployées par `git pull`, sans build qui
+        // renommerait les fichiers. Sans horodatage, un visiteur garderait en
+        // cache l'ancienne feuille après une mise à jour du thème.
+        'timestamp' => 'force',
         // 'cacheTime' => '+1 year'
     ],
 

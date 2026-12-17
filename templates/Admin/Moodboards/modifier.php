@@ -2,7 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Moodboard $moodboard
- * @var array<string, string> $themes
+ * @var array<\App\Model\Enum\ThemeMoodboard> $themes
  * @var array<string, string> $visibilites
  * @var array $membres
  */
@@ -15,7 +15,11 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
 <?= $this->Form->create($moodboard, ['class' => 'max-w-xl space-y-5']) ?>
     <?= $this->Form->control('titre', ['label' => $label, 'class' => $champ]) ?>
     <?= $this->Form->control('description', ['type' => 'textarea', 'rows' => 3, 'label' => $label, 'class' => $champ]) ?>
-    <?= $this->Form->control('theme', ['type' => 'select', 'options' => $themes, 'label' => ['text' => 'Thème d\'animation'] + $label, 'class' => $champ]) ?>
+    <?= $this->element('choix_decrits', [
+        'champ' => 'theme',
+        'legende' => "Thème d'animation",
+        'cas' => $themes,
+    ]) ?>
     <?= $this->Form->control('visibilite', [
         'type' => 'select',
         'options' => $visibilites,

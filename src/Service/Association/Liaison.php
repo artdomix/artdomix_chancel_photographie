@@ -8,14 +8,14 @@ use Cake\Http\Exception\NotFoundException;
 /**
  * Description d'une liaison entre une entité et des photos.
  *
- * Trois tables de jonction relient des photos à autre chose — albums, moodboards,
- * galeries — et elles ne diffèrent que par trois choses : leur nom, leur clé
- * étrangère, et les colonnes qu'elles portent en plus de l'ordre. Les décrire
- * ici plutôt que d'écrire trois fois le même écran évite que la correction d'un
- * défaut n'en oublie deux.
+ * Plusieurs tables de jonction relient des photos à autre chose — albums,
+ * moodboards, galeries, publications Instagram — et elles ne diffèrent que par
+ * leur nom, leur clé étrangère, les colonnes qu'elles portent en plus de
+ * l'ordre et, parfois, un nombre maximal de photos. Les décrire ici plutôt que
+ * d'écrire le même écran pour chacune évite que la correction d'un défaut n'en
+ * oublie une.
  *
- * Ajouter une quatrième liaison se fait dans `self::TOUTES`, et nulle part
- * ailleurs.
+ * Ajouter une liaison se fait dans `self::TOUTES`, et nulle part ailleurs.
  */
 final class Liaison
 {
@@ -55,6 +55,17 @@ final class Liaison
             'couverture' => null,
             'controleur' => 'Galeries',
         ],
+        'instagram' => [
+            'cible' => 'InstagramPublications',
+            'jonction' => 'InstagramPublicationsPhotos',
+            'cleEtrangere' => 'instagram_publication_id',
+            'libelle' => 'post Instagram',
+            'champsAnnexes' => [],
+            'couverture' => null,
+            'controleur' => 'Instagram',
+            // Instagram refuse un carrousel de plus de dix images.
+            'maximum' => 10,
+        ],
     ];
 
     /**
@@ -66,6 +77,7 @@ final class Liaison
      * @param array<string> $champsAnnexes Colonnes éditables de la jonction.
      * @param string|null $couverture Colonne de photo de couverture, si elle existe.
      * @param string $controleur Contrôleur d'administration de la cible.
+     * @param int|null $maximum Nombre maximal de photos, ou null sans limite.
      */
     private function __construct(
         public readonly string $type,
@@ -76,6 +88,7 @@ final class Liaison
         public readonly array $champsAnnexes,
         public readonly ?string $couverture,
         public readonly string $controleur,
+        public readonly ?int $maximum = null,
     ) {
     }
 
@@ -102,6 +115,7 @@ final class Liaison
             champsAnnexes: $config['champsAnnexes'],
             couverture: $config['couverture'],
             controleur: $config['controleur'],
+            maximum: $config['maximum'] ?? null,
         );
     }
 

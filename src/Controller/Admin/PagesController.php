@@ -35,7 +35,8 @@ class PagesController extends CrudController
             'contenu' => [
                 'type' => 'textarea',
                 'rows' => 16,
-                'aide' => 'HTML accepté.',
+                'editeur' => true,
+                'aide' => 'Titres, listes, liens et photos de la photothèque. Le bouton </> montre le code HTML.',
             ],
             'meta_description' => [
                 'label' => 'Description pour les moteurs',

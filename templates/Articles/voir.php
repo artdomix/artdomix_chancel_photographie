@@ -4,8 +4,6 @@
  * @var \App\Model\Entity\Article $article
  * @var \App\Model\Entity\Commentaire $commentaire
  */
-
-$champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
 ?>
 <?= $this->Seo->partage([
     'titre' => $article->titre . ' — Chancel Photographie',
@@ -14,27 +12,34 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-cor
     'type' => 'article',
 ]) ?>
 <?= $this->Seo->filAriane([
-    ['nom' => 'Blog', 'url' => '/blog'],
+    ['nom' => 'Journal', 'url' => '/blog'],
     ['nom' => $article->titre, 'url' => '/blog/' . $article->slug],
 ]) ?>
 
-<article class="mx-auto max-w-3xl px-6 py-12">
-    <header class="mb-10">
-        <time class="text-sm text-gris" datetime="<?= h($article->publie_le?->format('c')) ?>">
-            <?= h($article->publie_le?->format('d/m/Y')) ?>
-        </time>
-        <h1 class="mt-3 text-3xl md:text-5xl"><?= h($article->titre) ?></h1>
+<article>
+    <header class="conteneur max-w-[64rem] pb-12 pt-10 text-center md:pb-16 md:pt-16">
+        <a class="lien-fleche text-sm text-encre-douce" href="<?= $this->Url->build('/blog') ?>">
+            <span class="fleche" aria-hidden="true">←</span> Journal
+        </a>
+        <p class="mt-10 text-encre-douce">
+            <time datetime="<?= h($article->publie_le?->format('c')) ?>"><?= h($article->publie_le?->format('d/m/Y')) ?></time>
+        </p>
+        <h1 class="titre-page mt-4" data-anim="mots"><?= h($article->titre) ?></h1>
         <?php if ($article->chapeau) : ?>
-            <p class="mt-5 text-lg text-gris"><?= h($article->chapeau) ?></p>
+            <p class="chapo mx-auto mt-8 max-w-2xl" data-anim><?= h($article->chapeau) ?></p>
         <?php endif; ?>
     </header>
 
     <?php if ($article->photo !== null) : ?>
-        <?= $this->Photo->image($article->photo, 'content', [
-            'class' => 'mb-10 w-full',
-            'sizes' => '(min-width: 768px) 768px, 100vw',
-            'lazy' => false,
-        ]) ?>
+        <div class="conteneur" data-anim="parallaxe">
+            <div class="cadre h-[45vh] md:h-[75vh]">
+                <?= $this->Photo->image($article->photo, 'large', [
+                    'class' => 'absolute inset-0 h-full w-full object-cover',
+                    'sizes' => '100vw',
+                    'lazy' => false,
+                ]) ?>
+            </div>
+        </div>
     <?php endif; ?>
 
     <?php
@@ -42,56 +47,63 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-cor
     // photographe : il est volontairement rendu tel quel. Un commentaire de
     // visiteur, lui, est toujours échappé.
     ?>
-    <div class="prose-photo space-y-4 leading-relaxed">
-        <?= $article->contenu ?>
+    <div class="conteneur max-w-[48rem] py-16 md:py-24">
+        <div class="prose-chancel">
+            <?= $article->contenu ?>
+        </div>
     </div>
 </article>
 
-<section class="mx-auto max-w-3xl border-t border-white/10 px-6 py-12">
-    <h2 class="mb-8 text-xl">
+<section class="conteneur max-w-[48rem] border-t border-trait pt-16">
+    <h2 class="mb-10 text-3xl tracking-[-0.035em]">
         Commentaires<?= count($article->commentaires) > 0 ? ' (' . count($article->commentaires) . ')' : '' ?>
     </h2>
 
     <?php if (count($article->commentaires) === 0) : ?>
-        <p class="mb-10 text-sm text-gris">Aucun commentaire pour l'instant.</p>
+        <p class="mb-12 text-encre-douce">Aucun commentaire pour l'instant. Le premier sera relu avant publication.</p>
     <?php else : ?>
-        <ul class="mb-12 space-y-6">
+        <ul class="mb-16 space-y-8">
             <?php foreach ($article->commentaires as $c) : ?>
-                <li class="border-l-2 border-white/10 pl-4">
-                    <p class="text-sm text-gris">
-                        <?= h($c->auteur ?: 'Anonyme') ?> — <?= h($c->created?->format('d/m/Y')) ?>
-                    </p>
-                    <p class="mt-2"><?= nl2br(h($c->contenu)) ?></p>
+                <li class="flex gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fond-doux font-semibold" aria-hidden="true">
+                        <?= h(mb_strtoupper(mb_substr((string)($c->auteur ?: 'A'), 0, 1))) ?>
+                    </span>
+                    <div>
+                        <p class="text-sm"><span class="font-semibold"><?= h($c->auteur ?: 'Anonyme') ?></span>
+                            <span class="text-encre-douce">· <?= h($c->created?->format('d/m/Y')) ?></span></p>
+                        <p class="mt-2"><?= nl2br(h($c->contenu)) ?></p>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
 
-    <?= $this->Form->create($commentaire, [
-        'url' => ['action' => 'commenter', $article->slug],
-        'class' => 'space-y-4',
-    ]) ?>
-        <div class="grid gap-4 md:grid-cols-2">
-            <?= $this->Form->control('auteur', [
-                'label' => ['text' => 'Votre nom', 'class' => 'mb-2 block text-sm text-gris'],
+    <div class="rounded-[var(--radius-carte)] bg-fond-doux p-6 md:p-10">
+        <h3 class="mb-6 text-xl">Laisser un commentaire</h3>
+        <?= $this->Form->create($commentaire, [
+            'url' => ['action' => 'commenter', $article->slug],
+            'class' => 'space-y-5',
+        ]) ?>
+            <div class="grid gap-5 md:grid-cols-2">
+                <?= $this->Form->control('auteur', [
+                    'label' => ['text' => 'Votre nom', 'class' => 'etiquette'],
+                    'required' => true,
+                    'class' => 'champ',
+                ]) ?>
+                <?= $this->Form->control('email', [
+                    'type' => 'email',
+                    'label' => ['text' => 'Votre e-mail (non publié)', 'class' => 'etiquette'],
+                    'class' => 'champ',
+                ]) ?>
+            </div>
+            <?= $this->Form->control('contenu', [
+                'type' => 'textarea',
+                'rows' => 5,
+                'label' => ['text' => 'Votre commentaire', 'class' => 'etiquette'],
                 'required' => true,
-                'class' => $champ,
+                'class' => 'champ',
             ]) ?>
-            <?= $this->Form->control('email', [
-                'type' => 'email',
-                'label' => ['text' => 'Votre e-mail (non publié)', 'class' => 'mb-2 block text-sm text-gris'],
-                'class' => $champ,
-            ]) ?>
-        </div>
-        <?= $this->Form->control('contenu', [
-            'type' => 'textarea',
-            'rows' => 5,
-            'label' => ['text' => 'Votre commentaire', 'class' => 'mb-2 block text-sm text-gris'],
-            'required' => true,
-            'class' => $champ,
-        ]) ?>
-        <?= $this->Form->button('Publier', [
-            'class' => 'border border-corail px-6 py-3 font-display text-sm uppercase tracking-titre text-corail hover:bg-corail hover:text-noir',
-        ]) ?>
-    <?= $this->Form->end() ?>
+            <?= $this->Form->button('Publier le commentaire', ['class' => 'bouton']) ?>
+        <?= $this->Form->end() ?>
+    </div>
 </section>

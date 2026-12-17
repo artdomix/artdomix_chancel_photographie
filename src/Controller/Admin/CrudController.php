@@ -158,6 +158,7 @@ abstract class CrudController extends AppController
 
             if ($table->save($entite)) {
                 $this->Flash->success(__('{0} enregistré.', $this->sectionSingulier));
+                $this->apresEnregistrement($entite, $donnees);
 
                 return $this->redirect(['action' => 'index']);
             }
@@ -166,7 +167,7 @@ abstract class CrudController extends AppController
         }
 
         $this->set('entite', $entite);
-        $this->set('champs', $this->typerChamps($this->champs($entite)));
+        $this->set('champs', $this->selecteursPhoto($this->typerChamps($this->champs($entite)), $entite));
         $this->set('sectionTitre', $this->sectionTitre);
         $this->set('sectionSingulier', $this->sectionSingulier);
         $this->set('title', $entite->isNew()
@@ -271,6 +272,40 @@ abstract class CrudController extends AppController
     }
 
     /**
+     * Prépare les champs déclarés `'selecteurPhoto' => true` : le formulaire
+     * affiche la photo choisie et ouvre la photothèque dans une fenêtre.
+     *
+     * La liste déroulante d'origine reste dans la page (elle porte la valeur
+     * envoyée), mais elle ne contient que les photos les plus récentes : la
+     * photo actuelle y est ajoutée si elle n'y est pas. Sans cela, modifier un
+     * article illustré par une photo ancienne lui faisait perdre son
+     * illustration à l'enregistrement.
+     *
+     * @param array<string, array<string, mixed>> $champs Champs du formulaire.
+     * @param \Cake\Datasource\EntityInterface $entite Entité en cours d'édition.
+     * @return array<string, array<string, mixed>>
+     */
+    protected function selecteursPhoto(array $champs, EntityInterface $entite): array
+    {
+        foreach ($champs as $nom => $options) {
+            if (empty($options['selecteurPhoto'])) {
+                continue;
+            }
+
+            $id = $entite->get($nom);
+            $photo = $id ? $this->fetchTable('Photos')->find()->where(['Photos.id' => (int)$id])->first() : null;
+
+            if ($photo !== null && !isset($champs[$nom]['options'][$photo->id])) {
+                $champs[$nom]['options'] = [$photo->id => (string)$photo->titre] + ($champs[$nom]['options'] ?? []);
+            }
+
+            $champs[$nom]['photoActuelle'] = $photo;
+        }
+
+        return $champs;
+    }
+
+    /**
      * Point d'extension : ajuster l'entité entre le patch et l'enregistrement.
      *
      * Nécessaire pour les champs volontairement exclus de l'assignation en masse
@@ -282,6 +317,18 @@ abstract class CrudController extends AppController
      * @return void
      */
     protected function avantEnregistrement(EntityInterface $entite, array $donnees): void
+    {
+    }
+
+    /**
+     * Point d'extension : agir une fois l'enregistrement réussi — envoyer un
+     * courriel, par exemple, qui n'a de sens que pour une ligne bien écrite.
+     *
+     * @param \Cake\Datasource\EntityInterface $entite Entité enregistrée.
+     * @param array<string, mixed> $donnees Données du formulaire.
+     * @return void
+     */
+    protected function apresEnregistrement(EntityInterface $entite, array $donnees): void
     {
     }
 

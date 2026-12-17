@@ -57,7 +57,8 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-cor
 <div data-anim="grille" data-galerie
      class="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
     <?php foreach ($galerie->photos as $photo) : ?>
-        <div data-anim-item>
+        <?php // `relative` : le bouton « Retenir » est posé sur la photo. ?>
+        <div data-anim-item class="relative">
             <?= $this->Photo->vignette($photo, [
                 'sizes' => '(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw',
             ]) ?>

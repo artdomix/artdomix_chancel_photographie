@@ -3,8 +3,9 @@
  * Moodboard vu depuis le compte du destinataire.
  *
  * La mise en page reprend celle du partage public, mais sans le mot de passe :
- * le compte a déjà tranché. Le thème d'animation est le même — c'est le même
- * moodboard, il doit se présenter de la même façon.
+ * le compte a déjà tranché. Les photos passent par le même élément
+ * `moodboard_scene` : c'est le même moodboard, il doit se présenter de la même
+ * façon.
  *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Moodboard $moodboard
@@ -13,7 +14,6 @@
  */
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
-$theme = $moodboard->theme->value;
 
 $this->append('script', $this->Assets->moodboard());
 ?>
@@ -34,59 +34,11 @@ $this->append('script', $this->Assets->moodboard());
 <?php if (count($moodboard->photos) === 0) : ?>
     <p class="py-20 text-center text-gris">Cette sélection est encore vide.</p>
 <?php else : ?>
-    <div data-moodboard data-theme="<?= h($theme) ?>" data-galerie
-         class="mt-10 moodboard moodboard--<?= h($theme) ?>">
-        <?php if ($theme === 'mur-parallaxe') : ?>
-            <?php
-            // Découpage en colonnes fait côté serveur : la page reste correcte
-            // même si le JS ne prend pas la main.
-            $colonnes = [[], [], []];
-
-            foreach ($moodboard->photos as $i => $photo) {
-                $colonnes[$i % 3][] = $photo;
-            }
-            ?>
-            <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
-                <?php foreach ($colonnes as $colonne) : ?>
-                    <div data-moodboard-colonne class="space-y-4">
-                        <?php foreach ($colonne as $photo) : ?>
-                            <div data-moodboard-item>
-                                <?= $this->Photo->vignette($photo, ['sizes' => '(min-width: 768px) 33vw, 50vw']) ?>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-
-        <?php elseif ($theme === 'carrousel-pinne') : ?>
-            <div class="overflow-hidden">
-                <div data-moodboard-piste class="flex gap-6 overflow-x-auto pb-6 md:overflow-x-visible">
-                    <?php foreach ($moodboard->photos as $photo) : ?>
-                        <div data-moodboard-item class="w-[70vw] shrink-0 md:w-[38vw]">
-                            <?= $this->Photo->vignette($photo, ['sizes' => '(min-width: 768px) 38vw, 70vw']) ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-        <?php else : ?>
-            <div class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-                <?php foreach ($moodboard->photos as $photo) : ?>
-                    <?php $miseEnAvant = (bool)($photo->_joinData->mise_en_avant ?? false); ?>
-                    <div data-moodboard-item class="<?= $miseEnAvant ? 'col-span-2 row-span-2' : '' ?>">
-                        <?= $this->Photo->vignette($photo, [
-                            'sizes' => $miseEnAvant
-                                ? '(min-width: 1024px) 50vw, 100vw'
-                                : '(min-width: 1024px) 33vw, 50vw',
-                        ]) ?>
-                        <?php if (!empty($photo->_joinData->note)) : ?>
-                            <p class="mt-2 text-xs text-gris"><?= h($photo->_joinData->note) ?></p>
-                        <?php endif; ?>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-    </div>
+    <?= $this->element('moodboard_scene', [
+        'moodboard' => $moodboard,
+        'espaceMembre' => true,
+        'classe' => 'mt-10',
+    ]) ?>
 <?php endif; ?>
 
 <?php if ($moodboard->commentaires_actifs) : ?>

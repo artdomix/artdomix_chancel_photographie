@@ -26,6 +26,7 @@ class VideosController extends CrudController
         'typevideo' => 'Type',
         'plateforme' => 'Plateforme',
         'actif' => 'En ligne',
+        'principale' => 'Accueil',
     ];
 
     /**
@@ -55,10 +56,17 @@ class VideosController extends CrudController
                 // On stocke l'identifiant, pas l'URL : c'est l'application qui
                 // compose l'iframe, ce qui évite qu'une URL collée à la main
                 // atterrisse telle quelle dans un attribut `src`.
-                'aide' => 'Seulement l\'identifiant : « aqz-KE-bpKQ » pour YouTube, « 76979871 » pour Vimeo.',
+                'aide' => 'Seulement l\'identifiant : « aqz-KE-bpKQ » pour YouTube, « 76979871 » pour Vimeo. '
+                    . 'Pour un fichier vidéo, son nom (« concert.mp4 ») : le fichier se dépose par FTP '
+                    . 'dans webroot/media/videos/.',
             ],
             'duree' => ['type' => 'number', 'min' => 0, 'label' => 'Durée en secondes'],
             'actif' => ['label' => 'En ligne'],
+            'principale' => [
+                'label' => 'Vidéo principale de l\'accueil',
+                'aide' => 'Une seule à la fois : la cocher ici la retire de la précédente. '
+                    . 'Sans vidéo cochée, l\'accueil montre la plus récente.',
+            ],
         ];
     }
 }

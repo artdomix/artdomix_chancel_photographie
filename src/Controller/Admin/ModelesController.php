@@ -40,6 +40,7 @@ class ModelesController extends CrudController
                 'options' => $this->listePhotos(),
                 'empty' => '— Aucun portrait —',
                 'label' => 'Portrait',
+                'selecteurPhoto' => true,
             ],
             'instagram' => ['aide' => 'Nom du compte, sans l\'arobase.'],
             'site' => ['label' => 'Site web'],

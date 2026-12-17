@@ -31,15 +31,46 @@ class NavigationHelper extends Helper
      */
     protected const PRINCIPAL = [
         '/portfolio' => 'Portfolio',
+        '/seances' => 'Séances',
         '/tirages' => 'Tirages',
         '/livres' => 'Livres',
         '/expositions' => 'Expositions',
         '/videos' => 'Vidéos',
         '/carte' => 'Carte',
         '/recherche' => 'Recherche',
-        '/blog' => 'Blog',
+        '/blog' => 'Journal',
         '/contact' => 'Contact',
     ];
+
+    /**
+     * Rubriques reprises dans la barre d'en-tête des grands écrans.
+     *
+     * Dix rubriques ne tiennent pas sur une ligne sans devenir illisibles :
+     * l'en-tête n'en garde que cinq, le menu plein écran les donne toutes.
+     *
+     * @var list<string>
+     */
+    protected const ESSENTIEL = ['/portfolio', '/seances', '/tirages', '/blog', '/contact'];
+
+    /**
+     * Réseaux reconnus dans les réglages (`reseaux.<nom>`), dans l'ordre
+     * d'affichage : clé => libellé.
+     *
+     * @var array<string, string>
+     */
+    protected const RESEAUX = [
+        'instagram' => 'Instagram',
+        'facebook' => 'Facebook',
+        'linkedin' => 'LinkedIn',
+        'youtube' => 'YouTube',
+        'vimeo' => 'Vimeo',
+        'behance' => 'Behance',
+    ];
+
+    /**
+     * @var array<string, string>|null
+     */
+    protected ?array $reseaux = null;
 
     /**
      * Chemins qui appartiennent à une rubrique sans en porter le préfixe.
@@ -78,6 +109,53 @@ class NavigationHelper extends Helper
         }
 
         return $entrees;
+    }
+
+    /**
+     * Entrées de la barre d'en-tête : un sous-ensemble du menu principal.
+     *
+     * @return list<array{chemin: string, libelle: string, actif: bool}>
+     */
+    public function essentiel(): array
+    {
+        return array_values(array_filter(
+            $this->principal(),
+            fn(array $entree) => in_array($entree['chemin'], self::ESSENTIEL, true),
+        ));
+    }
+
+    /**
+     * Profils publics du photographe : libellé => adresse.
+     *
+     * Lus dans les réglages de l'administration (clés `reseaux.instagram`,
+     * `reseaux.facebook`…) plutôt qu'écrits dans le gabarit : changer de
+     * compte ne demande pas de toucher au code. Seules les adresses web
+     * valides sont retenues — une valeur saisie de travers ne doit pas
+     * produire un lien cassé.
+     *
+     * @return array<string, string>
+     */
+    public function reseaux(): array
+    {
+        if ($this->reseaux !== null) {
+            return $this->reseaux;
+        }
+
+        $valeurs = $this->fetchTable('Config')->find('list', keyField: 'cle', valueField: 'valeur')
+            ->where(['cle LIKE' => 'reseaux.%'])
+            ->toArray();
+
+        $reseaux = [];
+
+        foreach (self::RESEAUX as $cle => $libelle) {
+            $url = trim((string)($valeurs['reseaux.' . $cle] ?? ''));
+
+            if ($url !== '' && filter_var($url, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $url)) {
+                $reseaux[$libelle] = $url;
+            }
+        }
+
+        return $this->reseaux = $reseaux;
     }
 
     /**

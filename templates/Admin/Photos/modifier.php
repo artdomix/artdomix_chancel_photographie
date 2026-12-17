@@ -124,6 +124,14 @@ $metadonnees = $exif === null ? [] : array_filter([
         <?= $this->Form->end() ?>
 
         <div class="mt-10 flex flex-wrap items-center gap-6 border-t border-white/10 pt-6 text-sm">
+            <?= $this->Form->postLink('Préparer un post Instagram', [
+                'controller' => 'Instagram',
+                'action' => 'depuisPhoto',
+                $photo->id,
+            ], [
+                'class' => 'border border-corail px-4 py-2 uppercase tracking-titre text-corail hover:bg-corail hover:text-noir',
+            ]) ?>
+
             <?= $this->Form->postLink('Régénérer les déclinaisons', ['action' => 'regenerer', $photo->id], [
                 'class' => 'border border-white/20 px-4 py-2 uppercase tracking-titre hover:border-corail hover:text-corail',
                 'confirm' => "Les fichiers dérivés seront recalculés à partir de l'original. Continuer ?",

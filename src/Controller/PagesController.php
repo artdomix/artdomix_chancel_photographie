@@ -34,14 +34,31 @@ class PagesController extends AppController
     public function accueil(): void
     {
         $photos = $this->fetchTable('Photos');
+        $albums = $this->fetchTable('Albums');
+        /** @var \App\Model\Table\VideosTable $videos */
+        $videos = $this->fetchTable('Videos');
+        $video = $videos->principale();
 
         $this->set([
+            // Vidéo choisie dans l'administration des vidéos, et les suivantes
+            // pour la colonne « blog vidéo ».
+            'video' => $video,
+            'autresVideos' => $video === null ? [] : $videos->find()
+                ->where(['Videos.actif' => true, 'Videos.id !=' => $video->id])
+                ->contain(['Typevideos'])
+                ->orderBy(['Videos.created' => 'DESC', 'Videos.id' => 'DESC'])
+                ->limit(3)
+                ->all(),
             // Photo d'ouverture : la plus récente prise de vue, pas le dernier
             // import — c'est la date de capture qui raconte le travail en cours.
             'heros' => $photos->find('actives')->find('chronologique')->first(),
-            'selection' => $photos->find('actives')->find('chronologique')->limit(8)->all(),
-            'albums' => $this->fetchTable('Albums')->find('publics')->find('racines')
-                ->contain(['CoverPhotos'])->limit(3)->all(),
+            'selection' => $photos->find('actives')->find('chronologique')->limit(12)->all(),
+            'albums' => $albums->find('publics')->find('racines')
+                ->contain(['CoverPhotos'])->limit(4)->all(),
+            // Chiffres de l'introduction : ce qui est réellement visible, pas ce
+            // que contient la base.
+            'nbPhotos' => $photos->find('actives')->count(),
+            'nbSeries' => $albums->find('publics')->count(),
             'articles' => $this->fetchTable('Articles')->find()
                 ->where([
                     'Articles.actif' => true,

@@ -6,6 +6,9 @@
  * @var int $nbMoodboards
  * @var int $nbMessagesNonLus
  * @var iterable $dernieresPhotos
+ * @var iterable<\App\Model\Entity\InstagramPublication> $prochainesInstagram
+ * @var int $nbEchecsInstagram
+ * @var \DateTimeZone $fuseau
  */
 ?>
 <h1 class="mb-8 text-2xl">Tableau de bord</h1>
@@ -26,13 +29,43 @@
     <?php endforeach; ?>
 </div>
 
+<section class="mt-10">
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-4">
+        <h2 class="text-lg">Instagram</h2>
+        <a class="lien-souligne text-sm text-gris" href="<?= $this->Url->build(['controller' => 'Instagram', 'action' => 'index']) ?>">
+            Toutes les publications →
+        </a>
+    </div>
+
+    <?php if ($nbEchecsInstagram > 0) : ?>
+        <p class="mb-4 border border-red-400/40 px-4 py-3 text-sm text-red-300" role="alert">
+            <?= h(sprintf('%d publication(s) en échec : ouvrez la section Instagram pour voir pourquoi.', $nbEchecsInstagram)) ?>
+        </p>
+    <?php endif; ?>
+
+    <?php if (count($prochainesInstagram) === 0) : ?>
+        <p class="text-sm text-gris">Aucune publication planifiée.</p>
+    <?php else : ?>
+        <ul class="space-y-2 text-sm">
+            <?php foreach ($prochainesInstagram as $publication) : ?>
+                <li class="flex justify-between gap-4 border-b border-white/5 py-2">
+                    <span class="truncate"><?= h($publication->intitule()) ?></span>
+                    <span class="shrink-0 text-gris">
+                        <?= h($publication->planifiee_le?->setTimezone($fuseau)->format('d/m/Y à H:i') ?? '—') ?>
+                    </span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+
 <h2 class="mb-4 mt-10 text-lg">Dernières photos</h2>
 <ul class="space-y-2 text-sm">
     <?php foreach ($dernieresPhotos as $photo) : ?>
         <li class="flex justify-between border-b border-white/5 py-2">
             <span><?= h($photo->titre ?? $photo->fichier) ?></span>
             <span class="text-gris">
-                <?= h($photo->exif->date_capture?->format('d/m/Y') ?? '—') ?>
+                <?= h($photo->exif?->date_capture?->format('d/m/Y') ?? '—') ?>
             </span>
         </li>
     <?php endforeach; ?>

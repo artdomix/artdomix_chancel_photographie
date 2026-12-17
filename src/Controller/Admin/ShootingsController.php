@@ -56,6 +56,7 @@ class ShootingsController extends CrudController
                 'options' => $this->listePhotos(),
                 'empty' => '— Aucune vignette —',
                 'label' => 'Vignette',
+                'selecteurPhoto' => true,
             ],
             'date_shooting' => ['type' => 'date', 'empty' => true, 'label' => 'Date de la séance'],
             'lieu' => [],

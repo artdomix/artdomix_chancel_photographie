@@ -113,8 +113,9 @@ class MoodboardsController extends AppController
 
         $this->set('moodboard', $moodboard);
         // Listes construites depuis les enums plutôt que recopiées : ajouter un
-        // cas suffit à le faire apparaître dans le formulaire.
-        $this->set('themes', ThemeMoodboard::options());
+        // cas suffit à le faire apparaître dans le formulaire. Les thèmes
+        // passent entiers, le formulaire affiche aussi leur description.
+        $this->set('themes', ThemeMoodboard::cases());
         $this->set('visibilites', Visibilite::options());
         $this->set('membres', $this->fetchTable('Users')->find('list', valueField: 'email')
             ->where(['role' => Role::Membre])->toArray());

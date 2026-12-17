@@ -49,6 +49,7 @@ class SitemapController extends AppController
             ['loc' => '/livres', 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => '/expositions', 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => '/videos', 'priority' => '0.5', 'changefreq' => 'monthly'],
+            ['loc' => '/seances', 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => '/contact', 'priority' => '0.4', 'changefreq' => 'yearly'],
         ];
 
@@ -63,7 +64,14 @@ class SitemapController extends AppController
 
         // Fiches éditoriales. Le préfixe d'URL est la seule chose qui change
         // d'une rubrique à l'autre, d'où la boucle plutôt que trois blocs.
-        foreach (['livres' => 'Livres', 'expositions' => 'Expositions', 'videos' => 'Videos'] as $prefixe => $table) {
+        $rubriques = [
+            'livres' => 'Livres',
+            'expositions' => 'Expositions',
+            'videos' => 'Videos',
+            'seances' => 'Shootings',
+        ];
+
+        foreach ($rubriques as $prefixe => $table) {
             $entites = $this->fetchTable($table)->find()
                 ->where([$this->fetchTable($table)->aliasField('actif') => true])
                 ->all();

@@ -18,6 +18,11 @@ enum ThemeMoodboard: string implements EnumLabelInterface
     case MurParallaxe = 'mur-parallaxe';
     case CarrouselPinne = 'carrousel-pinne';
     case GrilleCinetique = 'grille-cinetique';
+    // Les quatre suivants reprennent des présentations de portfolio du thème Ohio.
+    case DiaporamaPleinEcran = 'diaporama-plein-ecran';
+    case EcranPartage = 'ecran-partage';
+    case CartesRelief = 'cartes-relief';
+    case BandeauxDefilants = 'bandeaux-defilants';
 
     /**
      * @return string
@@ -29,6 +34,10 @@ enum ThemeMoodboard: string implements EnumLabelInterface
             self::MurParallaxe => __('Mur en parallaxe'),
             self::CarrouselPinne => __('Carrousel épinglé'),
             self::GrilleCinetique => __('Grille cinétique'),
+            self::DiaporamaPleinEcran => __('Diaporama plein écran'),
+            self::EcranPartage => __('Écran partagé'),
+            self::CartesRelief => __('Cartes en relief'),
+            self::BandeauxDefilants => __('Bandeaux défilants'),
         };
     }
 
@@ -44,6 +53,14 @@ enum ThemeMoodboard: string implements EnumLabelInterface
             self::MurParallaxe => __('Trois colonnes défilent à des vitesses différentes.'),
             self::CarrouselPinne => __('Défilement horizontal, section épinglée (bureau uniquement).'),
             self::GrilleCinetique => __('Révélation par masque et réaction au pointeur.'),
+            self::DiaporamaPleinEcran => __(
+                'Une photo par écran, chacune glisse sur la précédente. Idéal pour une sélection courte.',
+            ),
+            self::EcranPartage => __('Les photos défilent à droite, leur numéro et leur note restent fixes à gauche.'),
+            self::CartesRelief => __('Les photos basculent en place puis s\'inclinent sous la souris.'),
+            self::BandeauxDefilants => __(
+                'Des bandeaux de photos défilent en boucle, plus vite quand on fait défiler la page.',
+            ),
         };
     }
 

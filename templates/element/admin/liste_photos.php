@@ -31,7 +31,7 @@
                              width="64" height="43" loading="lazy" class="h-11 w-16 object-cover">
                     </td>
                     <td class="py-2"><?= h($photo->titre ?? $photo->fichier) ?></td>
-                    <td class="py-2 text-gris"><?= h($photo->exif->date_capture?->format('d/m/Y') ?? '—') ?></td>
+                    <td class="py-2 text-gris"><?= h($photo->exif?->date_capture?->format('d/m/Y') ?? '—') ?></td>
                     <td class="py-2">
                         <span class="<?= $photo->actif ? 'text-corail' : 'text-gris' ?>">
                             <?= $photo->actif ? 'En ligne' : 'Masquée' ?>

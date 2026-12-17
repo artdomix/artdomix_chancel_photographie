@@ -46,4 +46,44 @@ class Modele extends Entity
         'photo' => true,
         'shootings' => true,
     ];
+
+    /**
+     * Adresse du profil Instagram, que le champ contienne un nom (`@studio`,
+     * `studio`) ou une adresse complète.
+     *
+     * Rien n'est rendu si la saisie ne ressemble à aucun des deux : un lien
+     * fabriqué à partir d'une valeur quelconque mènerait n'importe où.
+     *
+     * @return string|null
+     */
+    public function lienInstagram(): ?string
+    {
+        $saisie = trim((string)$this->instagram);
+
+        if ($saisie === '') {
+            return null;
+        }
+
+        if (preg_match('#^https?://(www\.)?instagram\.com/[A-Za-z0-9._]{1,30}/?$#i', $saisie)) {
+            return $saisie;
+        }
+
+        $nom = ltrim($saisie, '@');
+
+        return preg_match('/^[A-Za-z0-9._]{1,30}$/', $nom) ? 'https://www.instagram.com/' . $nom . '/' : null;
+    }
+
+    /**
+     * Site personnel, seulement s'il s'agit d'une adresse web.
+     *
+     * @return string|null
+     */
+    public function lienSite(): ?string
+    {
+        $site = trim((string)$this->site);
+
+        return $site !== '' && filter_var($site, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $site)
+            ? $site
+            : null;
+    }
 }

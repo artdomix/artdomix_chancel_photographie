@@ -59,6 +59,33 @@ class PhotosController extends AppController
     }
 
     /**
+     * Photothèque dans la fenêtre de choix d'une photo : illustration d'un
+     * article, photo insérée dans un texte.
+     *
+     * Renvoie un fragment, jamais une page : la fenêtre le charge, puis htmx
+     * le rafraîchit à la recherche. `suite=1` ne renvoie que les vignettes de
+     * la page suivante, à la suite de la grille déjà affichée.
+     *
+     * @return void
+     */
+    public function choisir(): void
+    {
+        $recherche = trim((string)$this->request->getQuery('q', ''));
+
+        $requete = $this->fetchTable('Photos')->find()->orderBy(['Photos.id' => 'DESC']);
+
+        if ($recherche !== '') {
+            $requete = $requete->find('recherche', terme: $recherche);
+        }
+
+        $this->viewBuilder()->disableAutoLayout();
+        $this->set('photos', $this->paginate($requete, ['limit' => 36]));
+        $this->set('recherche', $recherche);
+        $this->set('suite', $this->request->getQuery('suite') === '1');
+        $this->render('/element/admin/choix_photos');
+    }
+
+    /**
      * Import d'une photo.
      *
      * L'uploader du navigateur envoie **un fichier par requête** : sur un
