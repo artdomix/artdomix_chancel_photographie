@@ -40,7 +40,12 @@ class TiragesController extends CrudController
         return [
             // Seul champ obligatoire sans valeur par défaut : la liste n'a donc
             // pas d'option vide, un tirage sans photo n'aurait aucun sens.
-            'photo_id' => ['type' => 'select', 'options' => $this->listePhotos(), 'label' => 'Photo'],
+            'photo_id' => [
+                'type' => 'select',
+                'options' => $this->listePhotos(),
+                'label' => 'Photo',
+                'selecteurPhoto' => true,
+            ],
             'typetirage_id' => [
                 'type' => 'select',
                 'options' => $this->fetchTable('Typetirages')->find('list')->toArray(),

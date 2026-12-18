@@ -49,6 +49,7 @@ class VideosController extends CrudController
                 'options' => $this->listePhotos(),
                 'empty' => '— Aucune vignette —',
                 'label' => 'Vignette',
+                'selecteurPhoto' => true,
             ],
             'plateforme' => ['type' => 'select', 'options' => Plateforme::options()],
             'video_ref' => [

@@ -910,11 +910,147 @@
         );
     }
 
+    /**
+     * Envoi de photos par le destinataire, depuis son espace membre.
+     *
+     * Les fichiers partent un par un, en série, comme à l'import de l'admin :
+     * chaque photo mobilise GD pour une douzaine de dérivés, et vingt requêtes
+     * parallèles feraient tomber le mutualisé sur une limite de mémoire. Une
+     * fois le lot traité, la page est rechargée pour que la scène, animée et
+     * mise en page par le serveur, montre les nouvelles photos.
+     *
+     * Sans ce script, le formulaire part tel quel (bouton dans `<noscript>`).
+     */
+    function initDepot() {
+        var formulaire = document.querySelector('[data-depot-moodboard]');
+
+        if (!formulaire) {
+            return;
+        }
+
+        var zone = formulaire.querySelector('[data-depot-zone]');
+        var champ = formulaire.querySelector('[data-depot-input]');
+        var progression = formulaire.querySelector('[data-depot-progression]');
+        var barre = formulaire.querySelector('[data-depot-barre]');
+        var etat = formulaire.querySelector('[data-depot-etat]');
+        var resultats = formulaire.querySelector('[data-depot-resultats]');
+        var enCours = false;
+
+        formulaire.addEventListener('submit', function (event) {
+            event.preventDefault();
+            envoyerTout(Array.prototype.slice.call(champ.files));
+        });
+
+        champ.addEventListener('change', function () {
+            envoyerTout(Array.prototype.slice.call(champ.files));
+        });
+
+        ['dragenter', 'dragover'].forEach(function (type) {
+            zone.addEventListener(type, function (event) {
+                event.preventDefault();
+                zone.classList.add('border-corail');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(function (type) {
+            zone.addEventListener(type, function (event) {
+                event.preventDefault();
+                zone.classList.remove('border-corail');
+            });
+        });
+
+        zone.addEventListener('drop', function (event) {
+            var fichiers = event.dataTransfer ? Array.prototype.slice.call(event.dataTransfer.files) : [];
+
+            envoyerTout(fichiers.filter(function (fichier) {
+                return fichier.type.indexOf('image/') === 0;
+            }));
+        });
+
+        function envoyerTout(fichiers) {
+            if (enCours || fichiers.length === 0) {
+                return;
+            }
+
+            enCours = true;
+            progression.classList.remove('hidden');
+
+            var reussis = 0;
+            var chaine = Promise.resolve();
+
+            fichiers.forEach(function (fichier, index) {
+                chaine = chaine.then(function () {
+                    etat.textContent = 'Envoi de ' + fichier.name
+                        + ' (' + (index + 1) + ' sur ' + fichiers.length + ')…';
+
+                    return envoyer(fichier);
+                }).then(function (ok) {
+                    reussis += ok ? 1 : 0;
+                    barre.style.width = Math.round(((index + 1) / fichiers.length) * 100) + '%';
+                });
+            });
+
+            chaine.then(function () {
+                enCours = false;
+                champ.value = '';
+
+                if (reussis === 0) {
+                    etat.textContent = 'Aucune photo n\'a pu être ajoutée.';
+
+                    return;
+                }
+
+                etat.textContent = reussis + ' photo(s) ajoutée(s). Mise à jour du moodboard…';
+                // Un court délai laisse lire le compte rendu, échecs compris.
+                window.setTimeout(function () {
+                    window.location.reload();
+                }, reussis === fichiers.length ? 600 : 2500);
+            });
+        }
+
+        function envoyer(fichier) {
+            var donnees = new FormData();
+            donnees.append('fichier', fichier);
+
+            return fetch(formulaire.action, {
+                method: 'POST',
+                body: donnees,
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRF-Token': formulaire.dataset.csrf,
+                    // Le serveur renvoie alors une ligne de compte rendu, et non
+                    // une redirection vers la page entière.
+                    'HX-Request': 'true',
+                },
+            }).then(function (reponse) {
+                return reponse.text().then(function (html) {
+                    resultats.insertAdjacentHTML('beforeend', html);
+
+                    return reponse.ok;
+                });
+            }).catch(function () {
+                // Un échec réseau n'interrompt pas le lot : la photo suivante a
+                // toutes les chances de passer.
+                var ligne = document.createElement('li');
+                ligne.className = 'py-2 text-sm text-red-400';
+                ligne.textContent = '✕ ' + fichier.name + ' : envoi interrompu.';
+                resultats.appendChild(ligne);
+
+                return false;
+            });
+        }
+    }
+
     window.ChancelMoodboard = { init: init };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
+    function demarrer() {
         init();
+        initDepot();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', demarrer);
+    } else {
+        demarrer();
     }
 })();

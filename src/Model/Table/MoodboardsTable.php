@@ -17,6 +17,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Destinataires
  * @property \App\Model\Table\MoodboardCommentairesTable&\Cake\ORM\Association\HasMany $MoodboardCommentaires
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsToMany $Photos
+ * @property \App\Model\Table\CategoriesMoodboardsTable&\Cake\ORM\Association\BelongsToMany $Categories
  * @method \App\Model\Entity\Moodboard newEmptyEntity()
  * @method \App\Model\Entity\Moodboard newEntity(array $data, array $options = [])
  * @method array<\App\Model\Entity\Moodboard> newEntities(array $data, array $options = [])
@@ -67,6 +68,13 @@ class MoodboardsTable extends Table
         ]);
         $this->hasMany('MoodboardCommentaires', [
             'foreignKey' => 'moodboard_id',
+        ]);
+        $this->belongsToMany('Categories', [
+            'className' => 'CategoriesMoodboards',
+            'foreignKey' => 'moodboard_id',
+            'targetForeignKey' => 'categorie_id',
+            'joinTable' => 'moodboards_categories',
+            'sort' => ['Categories.nom' => 'ASC'],
         ]);
         $this->belongsToMany('Photos', [
             'foreignKey' => 'moodboard_id',

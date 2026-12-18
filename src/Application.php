@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 namespace App;
 
+use App\Command\ImporterInspirationCommand;
 use App\Command\ImporterPortfolioCommand;
 use App\Command\InstagramPublierCommand;
 use App\Middleware\HostHeaderMiddleware;
@@ -232,6 +233,7 @@ class Application extends BaseApplication implements
         $container->add(PublicateurInstagram::class, fn() => PublicateurInstagram::parDefaut());
         $container->add(InstagramPublierCommand::class)->addArgument(PublicateurInstagram::class);
         $container->add(ImporterPortfolioCommand::class)->addArgument(PhotoUploader::class);
+        $container->add(ImporterInspirationCommand::class)->addArgument(PhotoUploader::class);
     }
 
     /**

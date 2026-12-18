@@ -41,6 +41,7 @@ class LivresController extends CrudController
                 'options' => $this->listePhotos(),
                 'empty' => '— Aucune couverture —',
                 'label' => 'Photo de couverture',
+                'selecteurPhoto' => true,
             ],
             'date_parution' => [
                 'type' => 'date',

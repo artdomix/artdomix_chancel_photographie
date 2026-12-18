@@ -19,16 +19,65 @@ class MoodboardsController extends AppController
      */
     public function index(): void
     {
-        $moodboards = $this->paginate(
-            $this->fetchTable('Moodboards')->find()
-                ->contain(['Destinataires'])
-                ->orderBy(['Moodboards.created' => 'DESC']),
-            ['limit' => 30],
-        );
+        $requete = $this->fetchTable('Moodboards')->find()
+            ->contain(['Destinataires', 'Categories'])
+            ->orderBy(['Moodboards.created' => 'DESC']);
 
-        $this->set(compact('moodboards'));
+        // Filtre par catégorie, sur le slug : l'adresse filtrée reste lisible
+        // et se garde en favori.
+        $categorie = trim((string)$this->request->getQuery('categorie', ''));
+
+        if ($categorie !== '') {
+            $requete->matching('Categories', fn($q) => $q->where(['Categories.slug' => $categorie]));
+        }
+
+        $moodboards = $this->paginate($requete, ['limit' => 30]);
+
+        $this->set(compact('moodboards', 'categorie'));
+        $this->set('categories', $this->fetchTable('CategoriesMoodboards')->find()
+            ->orderBy(['CategoriesMoodboards.nom' => 'ASC'])
+            ->all());
         $this->set('apercus', $this->apercus($moodboards));
+        $this->set('nombresPhotos', $this->nombresPhotos($moodboards));
         $this->set('title', 'Moodboards');
+    }
+
+    /**
+     * Nombre de photos de chaque moodboard affiché.
+     *
+     * Compté par une requête groupée plutôt qu'en chargeant les photos : la
+     * liste n'a besoin que du total, et une sélection peut en compter des
+     * dizaines. Les photos envoyées par le destinataire sont incluses, puisqu'elles
+     * font partie du moodboard au même titre que celles du photographe.
+     *
+     * @param iterable<\App\Model\Entity\Moodboard> $moodboards Moodboards affichés.
+     * @return array<int, int>
+     */
+    protected function nombresPhotos(iterable $moodboards): array
+    {
+        $ids = [];
+
+        foreach ($moodboards as $moodboard) {
+            $ids[] = $moodboard->id;
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $requete = $this->fetchTable('MoodboardsPhotos')->find();
+
+        return $requete
+            ->select([
+                'moodboard_id' => 'MoodboardsPhotos.moodboard_id',
+                'nombre' => $requete->func()->count('*'),
+            ])
+            ->where(['MoodboardsPhotos.moodboard_id IN' => $ids])
+            ->groupBy(['MoodboardsPhotos.moodboard_id'])
+            ->disableHydration()
+            ->all()
+            ->combine('moodboard_id', fn($ligne) => (int)$ligne['nombre'])
+            ->toArray();
     }
 
     /**
@@ -81,7 +130,10 @@ class MoodboardsController extends AppController
             ? $moodboards->newEmptyEntity()
             : $moodboards->find()
                 ->where(['Moodboards.id' => (int)$id])
-                ->contain(['Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC'])])
+                ->contain([
+                    'Categories',
+                    'Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']),
+                ])
                 ->first();
 
         if ($moodboard === null) {
@@ -99,7 +151,7 @@ class MoodboardsController extends AppController
             }
 
             $moodboards->patchEntity($moodboard, $donnees, [
-                'associated' => ['Photos' => ['onlyIds' => true]],
+                'associated' => ['Photos' => ['onlyIds' => true], 'Categories' => ['onlyIds' => true]],
             ]);
 
             if ($moodboards->save($moodboard)) {
@@ -119,6 +171,9 @@ class MoodboardsController extends AppController
         $this->set('visibilites', Visibilite::options());
         $this->set('membres', $this->fetchTable('Users')->find('list', valueField: 'email')
             ->where(['role' => Role::Membre])->toArray());
+        $this->set('categories', $this->fetchTable('CategoriesMoodboards')->find('list')
+            ->orderBy(['CategoriesMoodboards.nom' => 'ASC'])
+            ->toArray());
         $this->set('title', $id === null ? 'Nouveau moodboard' : 'Modifier un moodboard');
 
         return null;

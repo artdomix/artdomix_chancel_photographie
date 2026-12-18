@@ -11,6 +11,10 @@
  * @var \App\Model\Entity\Moodboard $moodboard
  * @var \App\Model\Entity\MoodboardCommentaire $commentaire
  * @var bool $peutCommenter
+ * @var bool $peutGererPhotos
+ * @var int $maxPhotosMembre
+ * @var bool $peutMettreEnFavori
+ * @var list<int> $favoris
  */
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
@@ -38,6 +42,22 @@ $this->append('script', $this->Assets->moodboard());
         'moodboard' => $moodboard,
         'espaceMembre' => true,
         'classe' => 'mt-10',
+    ]) ?>
+<?php endif; ?>
+
+<?php if ($peutGererPhotos) : ?>
+    <?= $this->element('membre/gerer_photos_moodboard', [
+        'moodboard' => $moodboard,
+        'maxPhotosMembre' => $maxPhotosMembre,
+    ]) ?>
+<?php endif; ?>
+
+<?php if (count($moodboard->photos) > 0 && ($peutGererPhotos || $peutMettreEnFavori)) : ?>
+    <?= $this->element('membre/photos_moodboard', [
+        'moodboard' => $moodboard,
+        'favoris' => $favoris,
+        'peutGererPhotos' => $peutGererPhotos,
+        'peutMettreEnFavori' => $peutMettreEnFavori,
     ]) ?>
 <?php endif; ?>
 

@@ -25,10 +25,13 @@ use Cake\ORM\Entity;
  * @property bool $has_webp
  * @property bool $filigrane
  * @property bool $actif
+ * @property string|null $origine Adresse d'origine d'une photo importée d'un autre site.
+ * @property int|null $user_id Membre qui a envoyé la photo ; nul pour le photographe.
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime|null $modified
  *
  * @property \App\Model\Entity\Exif $exif
+ * @property \App\Model\Entity\User|null $user
  * @property \App\Model\Entity\Article[] $articles
  * @property \App\Model\Entity\Exposition[] $expositions
  * @property \App\Model\Entity\GalerieCommentaire[] $galerie_commentaires

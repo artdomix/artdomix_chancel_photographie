@@ -60,13 +60,26 @@
 </section>
 
 <h2 class="mb-4 mt-10 text-lg">Dernières photos</h2>
-<ul class="space-y-2 text-sm">
+<?php // La vignette « thumb » suffit à reconnaître une photo : le tableau de
+// bord ne doit pas charger les déclinaisons plus lourdes. ?>
+<ul class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
     <?php foreach ($dernieresPhotos as $photo) : ?>
-        <li class="flex justify-between border-b border-white/5 py-2">
-            <span><?= h($photo->titre ?? $photo->fichier) ?></span>
-            <span class="text-gris">
-                <?= h($photo->exif?->date_capture?->format('d/m/Y') ?? '—') ?>
-            </span>
+        <li>
+            <a class="group block" href="<?= $this->Url->build([
+                'controller' => 'Photos',
+                'action' => 'modifier',
+                $photo->id,
+            ]) ?>">
+                <img src="<?= h($this->Photo->url($photo, 'thumb', 'jpeg')) ?>" alt=""
+                     width="320" height="213" loading="lazy"
+                     class="aspect-[3/2] w-full object-cover opacity-90 group-hover:opacity-100">
+                <span class="mt-2 block truncate group-hover:text-corail">
+                    <?= h($photo->titre ?? $photo->fichier) ?>
+                </span>
+                <span class="block text-xs text-gris">
+                    <?= h($photo->exif?->date_capture?->format('d/m/Y') ?? '—') ?>
+                </span>
+            </a>
         </li>
     <?php endforeach; ?>
 </ul>

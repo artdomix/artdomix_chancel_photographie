@@ -137,6 +137,38 @@ class EditeurEtChoixPhotoTest extends TestCase
     }
 
     /**
+     * Vignette d'une vidéo, couverture d'un livre et photo d'un tirage passent
+     * par la même fenêtre. Le tirage exige une photo : il n'offre donc pas de
+     * bouton « Retirer », contrairement aux deux autres.
+     *
+     * @return void
+     */
+    public function testVideosLivresEtTiragesSeChoisissentDansLaPhototheque(): void
+    {
+        $sections = [
+            '/admin/videos/modifier' => ['Vignette', true],
+            '/admin/livres/modifier' => ['Photo de couverture', true],
+            '/admin/tirages/modifier' => ['Photo', false],
+        ];
+
+        foreach ($sections as $adresse => [$libelle, $retirable]) {
+            $this->get($adresse);
+
+            $this->assertResponseOk();
+            $this->assertResponseContains('data-selecteur-photo');
+            $this->assertResponseContains('>' . $libelle . '</label>');
+            $this->assertResponseContains('Choisir dans la photothèque…');
+            $this->assertResponseContains('name="photo_id"');
+
+            if ($retirable) {
+                $this->assertResponseContains('data-selecteur-retirer');
+            } else {
+                $this->assertResponseNotContains('data-selecteur-retirer');
+            }
+        }
+    }
+
+    /**
      * @return void
      */
     public function testLaPhotothequeSeParcourtEtSeCherche(): void

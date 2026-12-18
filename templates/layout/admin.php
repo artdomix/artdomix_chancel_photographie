@@ -20,6 +20,7 @@ $sections = [
     ],
     'Partage' => [
         'Moodboards' => 'Moodboards',
+        'CategoriesMoodboards' => 'Catégories de moodboards',
         'Galeries' => 'Galeries client',
         'Instagram' => 'Instagram',
     ],

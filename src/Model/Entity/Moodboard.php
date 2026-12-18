@@ -28,6 +28,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Destinataire $destinataire
  * @property \App\Model\Entity\MoodboardCommentaire[] $moodboard_commentaires
  * @property \App\Model\Entity\Photo[] $photos
+ * @property \App\Model\Entity\CategorieMoodboard[] $categories
  */
 class Moodboard extends Entity
 {
@@ -71,5 +72,6 @@ class Moodboard extends Entity
         'destinataire' => true,
         'moodboard_commentaires' => true,
         'photos' => true,
+        'categories' => true,
     ];
 }

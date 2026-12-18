@@ -441,11 +441,18 @@
                     image.src = photo.vignette;
                     titre.textContent = photo.titre;
                     apercu.classList.remove('hidden');
-                    retirer.classList.remove('hidden');
+                    if (retirer) {
+                        retirer.classList.remove('hidden');
+                    }
                     choisir.textContent = 'Changer de photo…';
                     choisir.focus();
                 });
             });
+
+            // Absent quand la photo est obligatoire (voir `selecteur_photo.php`).
+            if (!retirer) {
+                return;
+            }
 
             retirer.addEventListener('click', function () {
                 liste.value = '';

@@ -5,6 +5,7 @@
  * @var array<\App\Model\Enum\ThemeMoodboard> $themes
  * @var array<string, string> $visibilites
  * @var array $membres
+ * @var array<int, string> $categories
  */
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail';
@@ -20,6 +21,18 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
         'legende' => "Thème d'animation",
         'cas' => $themes,
     ]) ?>
+    <?php if ($categories !== []) : ?>
+        <?= $this->Form->control('categories._ids', [
+            'type' => 'select',
+            'multiple' => 'checkbox',
+            'options' => $categories,
+            'label' => ['text' => 'Catégories'] + $label,
+            'templates' => [
+                'checkboxWrapper' => '<div class="inline-flex items-center gap-2 text-sm">{{label}}</div>',
+                'multicheckboxWrapper' => '<fieldset class="flex flex-wrap gap-x-5 gap-y-2">{{content}}</fieldset>',
+            ],
+        ]) ?>
+    <?php endif; ?>
     <?= $this->Form->control('visibilite', [
         'type' => 'select',
         'options' => $visibilites,

@@ -371,6 +371,24 @@ class SelectionPhotosTest extends TestCase
     }
 
     /**
+     * La liste donne la taille de chaque sélection, pour repérer d'un coup
+     * d'œil un moodboard vide ou trop chargé avant de l'envoyer.
+     *
+     * @return void
+     */
+    public function testLaListeDesMoodboardsCompteLesPhotos(): void
+    {
+        $cibleId = $this->creerCible('moodboard');
+        $this->post('/admin/selection-photos/basculer/moodboard/' . $cibleId . '/' . $this->photos[0]);
+        $this->post('/admin/selection-photos/basculer/moodboard/' . $cibleId . '/' . $this->photos[1]);
+
+        $this->get('/admin/moodboards');
+        $this->assertResponseOk();
+        $this->assertResponseContains('<th scope="col" class="py-2">Photos</th>');
+        $this->assertResponseContains('<td class="py-2 text-gris">2</td>');
+    }
+
+    /**
      * Le filtre de la photothèque : sur un millier de photos, retrouver celles
      * qui manquent à un album en parcourant les pages serait impraticable.
      *

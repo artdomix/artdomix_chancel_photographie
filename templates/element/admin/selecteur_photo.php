@@ -26,6 +26,10 @@ $choisie = $photo instanceof Photo;
 $vignette = $choisie ? $this->Photo->url($photo, 'thumb') : '';
 $titre = $choisie ? (string)$photo->titre : '';
 $masque = $choisie ? '' : ' hidden';
+
+// Sans option vide, la photo est obligatoire (un tirage, par exemple) : pas de
+// bouton « Retirer », qui viderait une liste où le vide n'est pas une valeur.
+$facultative = ($options['empty'] ?? false) !== false;
 ?>
 <div data-selecteur-photo
      data-url="<?= $this->Url->build(['prefix' => 'Admin', 'controller' => 'Photos', 'action' => 'choisir']) ?>">
@@ -45,10 +49,12 @@ $masque = $choisie ? '' : ' hidden';
                 class="border border-corail px-4 py-2 text-sm text-corail hover:bg-corail hover:text-noir">
             <?= $choisie ? 'Changer de photo…' : 'Choisir dans la photothèque…' ?>
         </button>
-        <button type="button" data-selecteur-retirer
-                class="text-sm text-gris hover:text-corail<?= $masque ?>">
-            Retirer
-        </button>
+        <?php if ($facultative) : ?>
+            <button type="button" data-selecteur-retirer
+                    class="text-sm text-gris hover:text-corail<?= $masque ?>">
+                Retirer
+            </button>
+        <?php endif; ?>
     </div>
 
     <div data-selecteur-liste>

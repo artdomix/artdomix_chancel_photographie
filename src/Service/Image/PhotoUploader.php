@@ -39,7 +39,8 @@ class PhotoUploader
      * Importe un fichier téléversé.
      *
      * @param \Psr\Http\Message\UploadedFileInterface $fichier Fichier reçu.
-     * @param array<string, mixed> $donnees Champs complémentaires (titre, albums, tags…).
+     * @param array<string, mixed> $donnees Champs complémentaires (titre, actif,
+     *   `user_id` du membre qui envoie la photo, `origine` d'une photo importée).
      * @return \App\Service\Image\ResultatImport
      */
     public function importer(UploadedFileInterface $fichier, array $donnees = []): ResultatImport
@@ -198,6 +199,10 @@ class PhotoUploader
         ]);
 
         $photo->uuid = $uuid;
+        // Hors `newEntity()` : l'auteur n'est pas assignable en masse, sans quoi
+        // un champ glissé dans un formulaire suffirait à attribuer une photo.
+        $photo->user_id = isset($donnees['user_id']) ? (int)$donnees['user_id'] : null;
+        $photo->origine = isset($donnees['origine']) ? (string)$donnees['origine'] : null;
         $photo->fichier = $nomBase;
         $photo->extension_origine = $extension;
         $photo->largeur = $derives->largeur;

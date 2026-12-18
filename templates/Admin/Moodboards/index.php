@@ -3,7 +3,14 @@
  * @var \App\View\AppView $this
  * @var iterable $moodboards
  * @var array<int, \App\Model\Entity\Photo> $apercus
+ * @var array<int, int> $nombresPhotos
+ * @var iterable<\App\Model\Entity\CategorieMoodboard> $categories
+ * @var string $categorie Slug de la catégorie filtrée, ou chaîne vide.
  */
+
+$puce = 'inline-block border px-3 py-1 text-xs';
+$puceActive = $puce . ' border-corail text-corail';
+$puceInactive = $puce . ' border-white/15 text-gris hover:border-corail hover:text-corail';
 ?>
 <div class="mb-8 flex items-center justify-between">
     <h1 class="text-2xl">Moodboards</h1>
@@ -11,12 +18,26 @@
        href="<?= $this->Url->build(['action' => 'modifier']) ?>">Nouveau</a>
 </div>
 
+<?php if (count($categories) > 0) : ?>
+    <nav class="mb-6 flex flex-wrap gap-2" aria-label="Filtrer par catégorie">
+        <a class="<?= $categorie === '' ? $puceActive : $puceInactive ?>"
+           href="<?= $this->Url->build(['action' => 'index']) ?>"
+           <?= $categorie === '' ? 'aria-current="page"' : '' ?>>Toutes</a>
+        <?php foreach ($categories as $entree) : ?>
+            <a class="<?= $categorie === $entree->slug ? $puceActive : $puceInactive ?>"
+               href="<?= $this->Url->build(['action' => 'index', '?' => ['categorie' => $entree->slug]]) ?>"
+               <?= $categorie === $entree->slug ? 'aria-current="page"' : '' ?>><?= h($entree->nom) ?></a>
+        <?php endforeach; ?>
+    </nav>
+<?php endif; ?>
+
 <table class="w-full text-sm">
     <caption class="sr-only">Moodboards existants</caption>
     <thead class="border-b border-white/10 text-left text-gris">
         <tr>
             <th scope="col" class="py-2"><span class="sr-only">Aperçu</span></th>
             <th scope="col" class="py-2">Titre</th>
+            <th scope="col" class="py-2">Photos</th>
             <th scope="col" class="py-2">Thème</th>
             <th scope="col" class="py-2">Visibilité</th>
             <th scope="col" class="py-2">Destinataire</th>
@@ -38,7 +59,15 @@
                               title="Sélection vide">sans<br>photo</span>
                     <?php endif; ?>
                 </td>
-                <td class="py-2"><?= h($moodboard->titre) ?></td>
+                <td class="py-2">
+                    <?= h($moodboard->titre) ?>
+                    <?php if (!empty($moodboard->categories)) : ?>
+                        <span class="mt-0.5 block text-xs text-gris">
+                            <?= h(implode(', ', array_map(fn($c) => $c->nom, $moodboard->categories))) ?>
+                        </span>
+                    <?php endif; ?>
+                </td>
+                <td class="py-2 text-gris"><?= h((string)($nombresPhotos[$moodboard->id] ?? 0)) ?></td>
                 <td class="py-2 text-gris"><?= h($moodboard->theme->label()) ?></td>
                 <td class="py-2">
                     <?= h($moodboard->visibilite->label()) ?>
@@ -68,3 +97,11 @@
         <?php endforeach; ?>
     </tbody>
 </table>
+
+<?php if ($this->Paginator->hasNext() || $this->Paginator->hasPrev()) : ?>
+    <nav class="mt-8 flex gap-3 text-sm" aria-label="Pagination">
+        <?= $this->Paginator->prev('← Précédent') ?>
+        <?= $this->Paginator->counter('Page {{page}} sur {{pages}}') ?>
+        <?= $this->Paginator->next('Suivant →') ?>
+    </nav>
+<?php endif; ?>

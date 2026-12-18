@@ -94,6 +94,11 @@ class PhotosTable extends Table
         $this->hasMany('Videos', [
             'foreignKey' => 'photo_id',
         ]);
+        // Renseigné seulement pour une photo envoyée par un membre : les photos
+        // du photographe n'ont pas d'auteur, le site entier est le sien.
+        $this->belongsTo('Users', [
+            'foreignKey' => 'user_id',
+        ]);
         $this->belongsToMany('Albums', [
             'foreignKey' => 'photo_id',
             'targetForeignKey' => 'album_id',

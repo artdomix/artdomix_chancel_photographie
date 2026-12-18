@@ -81,6 +81,43 @@ class MoodboardPolicy
     }
 
     /**
+     * Verser ses propres photos dans un moodboard, et en retirer.
+     *
+     * Réservé au destinataire désigné, et non à quiconque peut voir : un
+     * moodboard public se consulte par tous les membres, il ne se modifie pas
+     * pour autant par tous.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @return bool
+     */
+    public function canGererPhotos(IdentityInterface $identite, Moodboard $moodboard): bool
+    {
+        if ($this->estAdmin($identite)) {
+            return true;
+        }
+
+        return $moodboard->destinataire_id !== null
+            && (int)$moodboard->destinataire_id === (int)$identite->getIdentifier();
+    }
+
+    /**
+     * Mettre une photo en favori.
+     *
+     * Ouvert à quiconque voit le moodboard, et pas seulement au destinataire :
+     * un favori est personnel — il ne change l'ordre des photos que pour son
+     * auteur — et ne modifie donc pas le moodboard des autres.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @return bool
+     */
+    public function canMettreEnFavori(IdentityInterface $identite, Moodboard $moodboard): bool
+    {
+        return $this->canView($identite, $moodboard);
+    }
+
+    /**
      * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
      * @return bool
      */

@@ -90,6 +90,7 @@ class BackOfficeTest extends TestCase
         'albums' => true,
         'tags' => true,
         'moodboards' => true,
+        'categories-moodboards' => true,
         'galeries' => true,
         'instagram' => true,
         'articles' => true,
@@ -276,6 +277,37 @@ class BackOfficeTest extends TestCase
         // sans elles, un dérivé manquant n'a aucun moyen d'être régénéré.
         $this->assertResponseContains('Régénérer les déclinaisons');
         $this->assertResponseContains('Supprimer la photo');
+
+        $photos->delete($photo);
+    }
+
+    /**
+     * Le tableau de bord montre les dernières photos en vignettes, chacune
+     * menant à sa fiche : un titre seul ne permet pas de reconnaître une image.
+     *
+     * @return void
+     */
+    public function testLeTableauDeBordMontreLesDernieresPhotos(): void
+    {
+        $this->connecter($this->idAdmin);
+
+        $photos = TableRegistry::getTableLocator()->get('Photos');
+        $photos->deleteAll(['fichier' => 'photo-tableau-de-bord']);
+
+        $photo = $photos->newEntity(['titre' => 'Photo du tableau de bord']);
+        $photo->set('uuid', Text::uuid());
+        $photo->set('fichier', 'photo-tableau-de-bord');
+        $photo->set('extension_origine', 'jpg');
+        $photo->set('largeur', 1600);
+        $photo->set('hauteur', 1067);
+        $photos->saveOrFail($photo);
+
+        $this->get('/admin');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('photo-tableau-de-bord-thumb.jpeg');
+        $this->assertResponseContains('href="/admin/photos/modifier/' . $photo->id . '"');
+        $this->assertResponseContains('Photo du tableau de bord');
 
         $photos->delete($photo);
     }

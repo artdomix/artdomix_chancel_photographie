@@ -214,6 +214,30 @@ le remplace sur le même domaine, ou avec `--source` vers une copie de l'ancien
 site. Compter environ 300 Mo de téléchargement et plusieurs dizaines de
 minutes de traitement.
 
+Le portfolio d'Inspiration (inspiration.art-domix.fr) devient une collection de
+moodboards :
+
+```bash
+bin/cake importer_inspiration --simulation     # séries, catégories, images
+bin/cake importer_inspiration --serie rouge    # une seule série
+bin/cake importer_inspiration --limite 10      # 10 images par série au plus
+bin/cake importer_inspiration
+```
+
+Chaque série devient un moodboard **privé**, chaque catégorie une catégorie de
+moodboards (Administration → Catégories de moodboards, qui sert aussi de filtre
+à la liste des moodboards). Ce sont des planches de référence, souvent faites
+d'images d'autres photographes : les photos sont importées **inactives**, hors
+du portfolio, de la recherche et du plan du site. `photos.origine` garde leur
+adresse d'origine. La commande est donc rejouable : une image déjà importée,
+ou présente dans plusieurs séries, n'est téléchargée qu'une fois, et un
+moodboard existant garde son thème, sa visibilité et son destinataire.
+
+⚠️ Environ 4 000 images, soit 1 Go à télécharger. Avec les dérivés, compter 6 à
+7 Go sur le disque et plusieurs heures de traitement. Sur le mutualisé,
+mieux vaut importer en local puis transférer `storage/originaux/` et
+`webroot/media/photos/`, avec un dump des tables concernées.
+
 ### Checklist de mise en ligne
 
 - [ ] `debug` à `false`
@@ -326,6 +350,32 @@ animée, mur en parallaxe, carrousel épinglé, grille cinétique, et quatre rep
 d'Ohio — diaporama plein écran, écran partagé, cartes en relief, bandeaux
 défilants. Chacun reste lisible sans JavaScript et se fige pour qui a demandé
 moins d'animations.
+
+### Photos envoyées par le destinataire
+
+Le destinataire d'un moodboard (le membre choisi dans le champ « Membre destinataire »)
+peut, depuis son espace `/membre`, y verser ses propres images d'inspiration et
+retirer n'importe quelle photo du moodboard, y compris celles du photographe.
+
+- Les photos envoyées passent par le même pipeline que l'import de l'admin,
+  une par requête. Elles sont enregistrées **inactives**, avec l'auteur dans
+  `photos.user_id` : elles n'apparaissent ni au portfolio, ni dans la
+  recherche, ni dans le plan du site, seulement dans le moodboard.
+- Un membre peut envoyer au plus **40 photos par moodboard**
+  (`Membre\MoodboardsController::MAX_PHOTOS_MEMBRE`).
+- Retirer une photo du photographe la sort seulement du moodboard. Retirer une
+  photo envoyée par un membre l'efface, fichiers compris, sauf si le
+  photographe l'a activée ou rangée ailleurs (album, galerie, autre moodboard).
+- Un moodboard public reste visible par tous les membres, mais seul son
+  destinataire peut le modifier.
+
+### Favoris dans un moodboard
+
+Depuis `/membre`, tout membre qui voit un moodboard peut mettre ses photos en
+favori (bouton étoile, table `moodboard_favoris`). Ses favoris passent en tête du
+moodboard, dans la scène animée comme dans la liste, en gardant entre eux
+l'ordre du photographe. Le classement est **personnel** : il ne change rien pour
+le photographe, pour les autres membres ni pour le lien de partage `/m/{jeton}`.
 
 ## Dépannage
 

@@ -123,6 +123,10 @@ class PhotoHelper extends Helper
         $fiche = '/photo/' . $photo->slug . ($serie !== '' ? '?serie=' . rawurlencode($serie) : '');
         unset($options['serie']);
 
+        // Une photo inactive — celle qu'un client a versée dans son moodboard —
+        // n'a pas de fiche publique : le lien mènerait à une 404.
+        $fiche = $photo->actif ? $this->Url->build($fiche) : '';
+
         // La légende apparaît sur l'image au survol, comme sur les grilles de
         // projets d'Ohio ; elle reste dans l'`aria-label` pour qui ne voit pas.
         $surImpression = $legende === '' ? '' : sprintf(
@@ -138,7 +142,7 @@ class PhotoHelper extends Helper
             . 'data-lightbox data-lightbox-legende="%s" data-lightbox-fiche="%s" '
             . 'data-anim-item data-curseur="%s" aria-label="%s"><span class="cadre block">%s%s</span></button>',
             h($legende),
-            h($this->Url->build($fiche)),
+            h($fiche),
             h(__('Voir')),
             h(__('Agrandir : {0}', $legende !== '' ? $legende : __('photo'))),
             $this->image($photo, 'grid', $options + [
