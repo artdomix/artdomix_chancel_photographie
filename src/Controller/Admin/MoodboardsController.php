@@ -5,7 +5,9 @@ namespace App\Controller\Admin;
 
 use App\Model\Enum\Role;
 use App\Model\Enum\ThemeMoodboard;
+use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
+use App\Service\Notification\Notifieur;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 
@@ -20,7 +22,7 @@ class MoodboardsController extends AppController
     public function index(): void
     {
         $requete = $this->fetchTable('Moodboards')->find()
-            ->contain(['Destinataires', 'Categories'])
+            ->contain(['Destinataires', 'Membres', 'Categories'])
             ->orderBy(['Moodboards.created' => 'DESC']);
 
         // Filtre par catégorie, sur le slug : l'adresse filtrée reste lisible
@@ -31,9 +33,15 @@ class MoodboardsController extends AppController
             $requete->matching('Categories', fn($q) => $q->where(['Categories.slug' => $categorie]));
         }
 
+        $type = TypeMoodboard::tryFrom((string)$this->request->getQuery('type', ''));
+
+        if ($type !== null) {
+            $requete->where(['Moodboards.type' => $type]);
+        }
+
         $moodboards = $this->paginate($requete, ['limit' => 30]);
 
-        $this->set(compact('moodboards', 'categorie'));
+        $this->set(compact('moodboards', 'categorie', 'type'));
         $this->set('categories', $this->fetchTable('CategoriesMoodboards')->find()
             ->orderBy(['CategoriesMoodboards.nom' => 'ASC'])
             ->all());
@@ -132,12 +140,17 @@ class MoodboardsController extends AppController
                 ->where(['Moodboards.id' => (int)$id])
                 ->contain([
                     'Categories',
+                    'Membres',
                     'Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']),
                 ])
                 ->first();
 
         if ($moodboard === null) {
             throw new NotFoundException();
+        }
+
+        if ($moodboard->isNew()) {
+            $moodboard->type = TypeMoodboard::Preparation;
         }
 
         if ($this->request->is(['post', 'put', 'patch'])) {
@@ -151,7 +164,11 @@ class MoodboardsController extends AppController
             }
 
             $moodboards->patchEntity($moodboard, $donnees, [
-                'associated' => ['Photos' => ['onlyIds' => true], 'Categories' => ['onlyIds' => true]],
+                'associated' => [
+                    'Photos' => ['onlyIds' => true],
+                    'Categories' => ['onlyIds' => true],
+                    'Membres' => ['onlyIds' => true],
+                ],
             ]);
 
             if ($moodboards->save($moodboard)) {
@@ -167,6 +184,7 @@ class MoodboardsController extends AppController
         // Listes construites depuis les enums plutôt que recopiées : ajouter un
         // cas suffit à le faire apparaître dans le formulaire. Les thèmes
         // passent entiers, le formulaire affiche aussi leur description.
+        $this->set('types', TypeMoodboard::cases());
         $this->set('themes', ThemeMoodboard::cases());
         $this->set('visibilites', Visibilite::options());
         $this->set('membres', $this->fetchTable('Users')->find('list', valueField: 'email')
@@ -177,6 +195,63 @@ class MoodboardsController extends AppController
         $this->set('title', $id === null ? 'Nouveau moodboard' : 'Modifier un moodboard');
 
         return null;
+    }
+
+    /**
+     * Prévient le destinataire et les membres assignés.
+     *
+     * Un bouton plutôt qu'un envoi à l'enregistrement : le moodboard est encore
+     * vide quand on choisit à qui il s'adresse.
+     *
+     * @param string|null $id Identifiant du moodboard.
+     * @return \Cake\Http\Response|null
+     */
+    public function prevenir(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $moodboard = $this->fetchTable('Moodboards')->find()
+            ->where(['Moodboards.id' => (int)$id])
+            ->contain(['Destinataires', 'Membres'])
+            ->first();
+
+        if ($moodboard === null) {
+            throw new NotFoundException();
+        }
+
+        $comptes = [];
+
+        foreach (array_filter([$moodboard->destinataire, ...$moodboard->membres]) as $compte) {
+            $comptes[$compte->id] = $compte;
+        }
+
+        if ($comptes === [] || $moodboard->estExpire()) {
+            $this->Flash->error(__('Ce moodboard n\'est adressé à personne, ou il a expiré.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $echecs = [];
+
+        foreach ($comptes as $compte) {
+            $envoi = (new Notifieur())->signaler(
+                $compte,
+                __('Un moodboard vous attend : {0}', $moodboard->titre),
+                '/membre/moodboards/voir/' . $moodboard->id,
+            );
+
+            if ($envoi === false) {
+                $echecs[] = $compte->email;
+            }
+        }
+
+        if ($echecs === []) {
+            $this->Flash->success(__('Nouveauté signalée à {0}.', implode(', ', array_column($comptes, 'email'))));
+        } else {
+            $this->Flash->error(__('Le courriel n\'est pas parti pour {0}.', implode(', ', $echecs)));
+        }
+
+        return $this->redirect(['action' => 'index']);
     }
 
     /**

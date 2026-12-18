@@ -132,6 +132,7 @@ class MoodboardsController extends AppController
         $commentaire = $commentaires->newEntity($this->request->getData());
         $commentaire->moodboard_id = $moodboard->id;
         $commentaire->user_id = $this->Authentication->getIdentity()?->getIdentifier();
+        $commentaire->photo_id = $moodboard->photo((int)$this->request->getData('photo_id'))?->id;
         // Modération a priori, comme sur le blog.
         $commentaire->valide = false;
 

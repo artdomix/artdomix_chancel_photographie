@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\I18n\Date;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -13,6 +15,8 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\ModelesTable&\Cake\ORM\Association\BelongsTo $Modeles
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsTo $Photos
  * @property \App\Model\Table\AlbumsTable&\Cake\ORM\Association\BelongsTo $Albums
+ * @property \App\Model\Table\MoodboardsTable&\Cake\ORM\Association\BelongsTo $Moodboards
+ * @property \App\Model\Table\ShootingTachesTable&\Cake\ORM\Association\HasMany $ShootingTaches
  * @method \App\Model\Entity\Shooting newEmptyEntity()
  * @method \App\Model\Entity\Shooting newEntity(array $data, array $options = [])
  * @method array<\App\Model\Entity\Shooting> newEntities(array $data, array $options = [])
@@ -55,6 +59,13 @@ class ShootingsTable extends Table
         ]);
         $this->belongsTo('Albums', [
             'foreignKey' => 'album_id',
+        ]);
+        $this->belongsTo('Moodboards', [
+            'foreignKey' => 'moodboard_id',
+        ]);
+        $this->hasMany('ShootingTaches', [
+            'foreignKey' => 'shooting_id',
+            'sort' => ['ShootingTaches.ordre' => 'ASC'],
         ]);
     }
 
@@ -104,6 +115,23 @@ class ShootingsTable extends Table
             ->allowEmptyString('lieu');
 
         $validator
+            ->time('heure_rdv')
+            ->allowEmptyTime('heure_rdv');
+
+        $validator
+            ->scalar('adresse_rdv')
+            ->maxLength('adresse_rdv', 255)
+            ->allowEmptyString('adresse_rdv');
+
+        foreach (['tenue', 'maquillage', 'consignes'] as $champ) {
+            $validator->scalar($champ)->maxLength($champ, 5000)->allowEmptyString($champ);
+        }
+
+        $validator
+            ->integer('moodboard_id')
+            ->allowEmptyString('moodboard_id');
+
+        $validator
             ->boolean('actif')
             ->notEmptyString('actif');
 
@@ -123,7 +151,28 @@ class ShootingsTable extends Table
         $rules->add($rules->existsIn(['modele_id'], 'Modeles'), ['errorField' => 'modele_id']);
         $rules->add($rules->existsIn(['photo_id'], 'Photos'), ['errorField' => 'photo_id']);
         $rules->add($rules->existsIn(['album_id'], 'Albums'), ['errorField' => 'album_id']);
+        $rules->add($rules->existsIn(['moodboard_id'], 'Moodboards'), ['errorField' => 'moodboard_id']);
 
         return $rules;
+    }
+
+    /**
+     * Séances affichables sur le site.
+     *
+     * Une séance à venir n'y paraît jamais, même « en ligne » : annoncer où et
+     * quand une personne sera présente la mettrait en danger.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Requête à filtrer.
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findPubliques(SelectQuery $query): SelectQuery
+    {
+        return $query->where([
+            $this->aliasField('actif') => true,
+            'OR' => [
+                $this->aliasField('date_shooting') . ' IS' => null,
+                $this->aliasField('date_shooting') . ' <=' => Date::today(),
+            ],
+        ]);
     }
 }

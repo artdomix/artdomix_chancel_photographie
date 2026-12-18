@@ -19,8 +19,11 @@ use Cake\ORM\Entity;
  * @property string|null $societe
  * @property string|null $telephone
  * @property bool $actif
+ * @property bool $alertes_courriel
  * @property string|null $token
  * @property \Cake\I18n\DateTime|null $token_expire
+ * @property string|null $lien_connexion
+ * @property \Cake\I18n\DateTime|null $lien_connexion_expire
  * @property \Cake\I18n\DateTime|null $derniere_connexion
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime|null $modified
@@ -30,6 +33,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\GalerieFavori[] $galerie_favoris
  * @property \App\Model\Entity\MoodboardCommentaire[] $moodboard_commentaires
  * @property \App\Model\Entity\Moodboard[] $moodboards
+ * @property \App\Model\Entity\Modele|null $modele
  */
 class User extends Entity
 {
@@ -51,6 +55,7 @@ class User extends Entity
         'societe' => true,
         'telephone' => true,
         'actif' => true,
+        'alertes_courriel' => true,
         'token' => true,
         'token_expire' => true,
         'derniere_connexion' => true,
@@ -71,6 +76,7 @@ class User extends Entity
     protected array $_hidden = [
         'password',
         'token',
+        'lien_connexion',
     ];
 
     /**

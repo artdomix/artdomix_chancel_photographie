@@ -5,8 +5,10 @@ namespace App\Policy;
 
 use App\Model\Entity\Moodboard;
 use App\Model\Enum\Role;
+use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
 use Authorization\IdentityInterface;
+use Cake\ORM\Locator\LocatorAwareTrait;
 
 /**
  * Droits sur les moodboards.
@@ -17,8 +19,11 @@ use Authorization\IdentityInterface;
  */
 class MoodboardPolicy
 {
+    use LocatorAwareTrait;
+
     /**
-     * Un membre voit les moodboards qui lui sont adressés ; l'admin voit tout.
+     * Un membre voit les moodboards qu'il a créés, qui lui sont adressés ou
+     * auxquels il est assigné ; l'admin voit tout.
      *
      * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
      * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
@@ -34,7 +39,24 @@ class MoodboardPolicy
             return true;
         }
 
-        return (int)$moodboard->destinataire_id === (int)$identite->getIdentifier();
+        $moi = (int)$identite->getIdentifier();
+
+        // Un moodboard joint à une séance s'ouvre aussi à son modèle, même s'il
+        // est adressé à quelqu'un d'autre ou à personne.
+        return $this->participe($moodboard, $moi) || $this->prepareUneSeanceDe($moodboard, $moi);
+    }
+
+    /**
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @param int $compte Identifiant du compte.
+     * @return bool
+     */
+    protected function prepareUneSeanceDe(Moodboard $moodboard, int $compte): bool
+    {
+        return $this->fetchTable('Shootings')->find()
+            ->innerJoinWith('Modeles')
+            ->where(['Shootings.moodboard_id' => $moodboard->id, 'Modeles.user_id' => $compte])
+            ->count() > 0;
     }
 
     /**
@@ -83,9 +105,9 @@ class MoodboardPolicy
     /**
      * Verser ses propres photos dans un moodboard, et en retirer.
      *
-     * Réservé au destinataire désigné, et non à quiconque peut voir : un
-     * moodboard public se consulte par tous les membres, il ne se modifie pas
-     * pour autant par tous.
+     * Ouvert au créateur et au destinataire, et aux membres assignés si le
+     * moodboard prépare une séance. Voir ne suffit pas : un moodboard public se
+     * consulte par tous les membres, il ne se modifie pas pour autant par tous.
      *
      * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
      * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
@@ -93,12 +115,55 @@ class MoodboardPolicy
      */
     public function canGererPhotos(IdentityInterface $identite, Moodboard $moodboard): bool
     {
-        if ($this->estAdmin($identite)) {
-            return true;
-        }
+        $moi = (int)$identite->getIdentifier();
 
-        return $moodboard->destinataire_id !== null
-            && (int)$moodboard->destinataire_id === (int)$identite->getIdentifier();
+        return $this->estAdmin($identite)
+            || (int)$moodboard->user_id === $moi
+            || (int)$moodboard->destinataire_id === $moi
+            || ($moodboard->type === TypeMoodboard::Preparation && $this->estAssigne($moodboard, $moi));
+    }
+
+    /**
+     * Changer le titre, la description et le thème.
+     *
+     * Le destinataire d'une planche d'inspiration y ajoute des photos, mais le
+     * reste appartient à son créateur ; une préparation se modifie à plusieurs.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @return bool
+     */
+    public function canModifier(IdentityInterface $identite, Moodboard $moodboard): bool
+    {
+        $moi = (int)$identite->getIdentifier();
+
+        return $this->estAdmin($identite)
+            || (int)$moodboard->user_id === $moi
+            || ($moodboard->type === TypeMoodboard::Preparation && $this->participe($moodboard, $moi));
+    }
+
+    /**
+     * Changer le type, assigner des membres, supprimer : réservé au créateur.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @return bool
+     */
+    public function canAdministrer(IdentityInterface $identite, Moodboard $moodboard): bool
+    {
+        return $this->estAdmin($identite) || (int)$moodboard->user_id === (int)$identite->getIdentifier();
+    }
+
+    /**
+     * Commenter sans relecture : réservé à ceux qui composent le moodboard.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @return bool
+     */
+    public function canDiscuter(IdentityInterface $identite, Moodboard $moodboard): bool
+    {
+        return $this->estAdmin($identite) || $this->participe($moodboard, (int)$identite->getIdentifier());
     }
 
     /**
@@ -115,6 +180,31 @@ class MoodboardPolicy
     public function canMettreEnFavori(IdentityInterface $identite, Moodboard $moodboard): bool
     {
         return $this->canView($identite, $moodboard);
+    }
+
+    /**
+     * Créateur, destinataire ou membre assigné.
+     *
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @param int $compte Identifiant du compte.
+     * @return bool
+     */
+    protected function participe(Moodboard $moodboard, int $compte): bool
+    {
+        return (int)$moodboard->user_id === $compte
+            || (int)$moodboard->destinataire_id === $compte
+            || $this->estAssigne($moodboard, $compte);
+    }
+
+    /**
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @param int $compte Identifiant du compte.
+     * @return bool
+     */
+    protected function estAssigne(Moodboard $moodboard, int $compte): bool
+    {
+        return $this->fetchTable('Moodboards')->getAssociation('Membres')->junction()
+            ->exists(['moodboard_id' => $moodboard->id, 'user_id' => $compte]);
     }
 
     /**

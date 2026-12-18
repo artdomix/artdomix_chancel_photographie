@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use Cake\I18n\Date;
 use Cake\ORM\Entity;
 
 /**
@@ -17,6 +18,12 @@ use Cake\ORM\Entity;
  * @property int|null $album_id
  * @property \Cake\I18n\Date|null $date_shooting
  * @property string|null $lieu
+ * @property \Cake\I18n\Time|null $heure_rdv
+ * @property string|null $adresse_rdv
+ * @property string|null $tenue
+ * @property string|null $maquillage
+ * @property string|null $consignes
+ * @property int|null $moodboard_id
  * @property bool $actif
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime|null $modified
@@ -24,6 +31,8 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Modele $modele
  * @property \App\Model\Entity\Photo $photo
  * @property \App\Model\Entity\Album $album
+ * @property \App\Model\Entity\Moodboard|null $moodboard
+ * @property \App\Model\Entity\ShootingTache[] $shooting_taches
  */
 class Shooting extends Entity
 {
@@ -45,6 +54,12 @@ class Shooting extends Entity
         'album_id' => true,
         'date_shooting' => true,
         'lieu' => true,
+        'heure_rdv' => true,
+        'adresse_rdv' => true,
+        'tenue' => true,
+        'maquillage' => true,
+        'consignes' => true,
+        'moodboard_id' => true,
         'actif' => true,
         'created' => true,
         'modified' => true,
@@ -52,4 +67,15 @@ class Shooting extends Entity
         'photo' => true,
         'album' => true,
     ];
+
+    /**
+     * La séance est-elle encore à venir ? Le jour même compte : c'est là que la
+     * fiche de préparation sert le plus.
+     *
+     * @return bool
+     */
+    public function estAVenir(): bool
+    {
+        return $this->date_shooting !== null && $this->date_shooting->greaterThanOrEquals(Date::today());
+    }
 }

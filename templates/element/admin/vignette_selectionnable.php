@@ -26,7 +26,7 @@ $url = $this->Url->build([
 ]);
 ?>
 <li id="vignette-<?= h((string)$photo->id) ?>"
-    class="border <?= $liee ? 'border-corail' : 'border-white/10' ?>">
+    class="relative border <?= $liee ? 'border-corail' : 'border-white/10' ?>">
     <button type="button"
             hx-post="<?= h($url) ?>"
             hx-target="#vignette-<?= h((string)$photo->id) ?>"
@@ -48,6 +48,7 @@ $url = $this->Url->build([
             — <?= h($photo->titre ?? $photo->fichier) ?>
         </span>
     </button>
+    <?= $this->element('admin/loupe', ['photo' => $photo]) ?>
 </li>
 
 <?php // Drapeau explicite, et non `isset($compteurs)` : la page d'index définit

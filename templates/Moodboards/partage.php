@@ -49,6 +49,7 @@ $this->append('script', $this->Assets->moodboard());
                                 <span class="font-medium text-encre"><?= h($c->auteur ?: 'Anonyme') ?></span>
                                 — <?= h($c->created?->format('d/m/Y')) ?>
                             </p>
+                            <?= $this->element('photo_citee', ['moodboard' => $moodboard, 'commentaire' => $c]) ?>
                             <p class="mt-3"><?= nl2br(h($c->contenu)) ?></p>
                         </li>
                     <?php endforeach; ?>
@@ -72,6 +73,7 @@ $this->append('script', $this->Assets->moodboard());
                     'required' => true,
                     'class' => 'champ',
                 ]) ?>
+                <?= $this->element('citer_photo', ['moodboard' => $moodboard]) ?>
                 <?= $this->Form->button('Envoyer mon retour <span aria-hidden="true">→</span>', [
                     'class' => 'bouton',
                     'escapeTitle' => false,

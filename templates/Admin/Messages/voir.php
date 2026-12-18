@@ -38,12 +38,11 @@ $sujet = $message->demande->sujet ?? $message->demande->nom ?? null;
     <?= nl2br(h($message->contenu)) ?>
 </div>
 
-<div class="mt-10 flex flex-wrap items-center gap-4 text-sm">
-    <a class="bg-corail px-5 py-2 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre"
-       href="mailto:<?= h($message->email) ?>?subject=<?= h(rawurlencode('Re: ' . ($message->sujet ?: 'votre message'))) ?>">
-        Répondre
-    </a>
+<div class="mt-10 max-w-2xl">
+    <?= $this->element('admin/reponse_message', ['message' => $message]) ?>
+</div>
 
+<div class="mt-10 flex flex-wrap items-center gap-4 text-sm">
     <?= $this->Form->postLink(
         $message->traite ? 'Rouvrir' : 'Marquer comme traité',
         ['action' => 'basculerTraite', $message->id],

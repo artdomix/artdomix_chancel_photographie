@@ -369,6 +369,63 @@ retirer n'importe quelle photo du moodboard, y compris celles du photographe.
 - Un moodboard public reste visible par tous les membres, mais seul son
   destinataire peut le modifier.
 
+### Types de moodboard et membres assignés
+
+Trois types : **préparation de séance** (par défaut), **inspiration** et **coup de
+cœur**. Les moodboards importés par `importer_inspiration` sont d'inspiration.
+
+| | Voir et commenter | Photos | Titre, thème | Type, membres, suppression |
+|---|---|---|---|---|
+| Créateur | oui | oui | oui | oui |
+| Destinataire | oui | oui | en préparation | non |
+| Membre assigné | oui | en préparation | en préparation | non |
+| Modèle d'une séance liée | oui | non | non | non |
+
+- Un membre crée jusqu'à 20 moodboards depuis `/membre`, toujours privés, et y
+  assigne d'autres membres par leur adresse e-mail (10 au plus). Le photographe
+  assigne depuis le formulaire du moodboard.
+- Un commentaire peut citer une photo du moodboard. Ceux des participants
+  paraissent aussitôt ; les autres attendent la validation dans
+  Administration → Retours des membres.
+
+### Espace des modèles
+
+Une fiche modèle se relie à un compte membre (Administration → Modèles, champ
+« Compte membre »). La personne retrouve alors dans `/membre` :
+
+- **Mes séances** : heure, adresse exacte, tenue, maquillage, moodboard et liste à
+  cocher, remplis dans Administration → Shootings. Rien de cela ne paraît sur le
+  site, et une séance à venir n'y est jamais montrée, même « en ligne » ;
+- **Ma fiche** : présentation, Instagram et site, publiés après validation. La
+  page `/modeles/{slug}` demande l'accord de la personne, qu'elle peut retirer ;
+- **Mes poses** : ses favoris de tous les moodboards encore accessibles.
+
+Les nouveautés (moodboard, réponse, séance, fiche) s'affichent dans l'espace membre
+et partent par e-mail, sauf si le membre a coupé les alertes dans « Mon compte ».
+Pour un moodboard ou une séance, l'envoi est déclenché par le photographe.
+
+### Lien de connexion sans mot de passe
+
+Administration → Comptes → « Lien de connexion » crée un lien `/acces/{jeton}` à
+transmettre au membre. Il ressert pendant 3 jours ; chaque ouverture donne une
+session de 6 heures. Un nouveau lien annule le précédent et ferme ses sessions, une
+révocation aussi. Jamais pour un administrateur. Le lien n'est affiché qu'une fois :
+la base n'en garde que l'empreinte. Durées dans `Service\Compte\LienConnexion`.
+
+### Candidatures
+
+`/candidature` reçoit les demandes des modèles, protégé par le captcha. Les photos
+(5 au plus, 8 Mo chacune) restent dans `storage/candidatures/`, hors de `webroot/`,
+et sont effacées avec la candidature. Accepter crée le compte membre, une fiche
+modèle hors ligne, et envoie un lien pour choisir son mot de passe. Sur
+l'hébergeur, `post_max_size` doit valoir au moins 45 Mo.
+
+### Photos similaires
+
+Sous chaque photo : celles qui partagent ses tags, puis celles des albums voisins,
+puis les plus proches par la couleur dominante. Taguer les photos améliore donc
+directement ces suggestions.
+
 ### Favoris dans un moodboard
 
 Depuis `/membre`, tout membre qui voit un moodboard peut mettre ses photos en

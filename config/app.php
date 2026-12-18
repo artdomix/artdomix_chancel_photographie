@@ -422,6 +422,11 @@ return [
      */
     'Session' => [
         'defaults' => 'php',
+        // PHP efface par défaut une session inactive après 24 minutes : trop peu
+        // pour les six heures promises par un lien de connexion (LienConnexion).
+        'ini' => [
+            'session.gc_maxlifetime' => max(6 * 3600, (int)ini_get('session.gc_maxlifetime')),
+        ],
     ],
 
     /**

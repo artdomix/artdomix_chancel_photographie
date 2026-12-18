@@ -87,6 +87,14 @@ abstract class CrudController extends AppController
     protected bool $creationPossible = true;
 
     /**
+     * Élément affiché au-dessus du formulaire, pour ce qui demande une décision
+     * avant de modifier l'enregistrement. Il reçoit `$entite`.
+     *
+     * @var string|null
+     */
+    protected ?string $encart = null;
+
+    /**
      * Colonnes du tableau : chemin de la valeur => libellé de l'en-tête.
      *
      * Le chemin accepte la notation pointée (`photo.titre`) pour atteindre une
@@ -167,6 +175,7 @@ abstract class CrudController extends AppController
         }
 
         $this->set('entite', $entite);
+        $this->set('encart', $entite->isNew() ? null : $this->encart);
         $this->set('champs', $this->selecteursPhoto($this->typerChamps($this->champs($entite)), $entite));
         $this->set('sectionTitre', $this->sectionTitre);
         $this->set('sectionSingulier', $this->sectionSingulier);

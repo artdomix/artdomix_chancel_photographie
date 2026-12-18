@@ -6,6 +6,7 @@ namespace App\Controller;
 use App\Mailer\ContactMailer;
 use App\Model\Entity\Message;
 use App\Model\Table\MessagesTable;
+use App\Service\Notification\Notifieur;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
 use Closure;
@@ -18,16 +19,6 @@ use Throwable;
  */
 class MessagesController extends AppController
 {
-    /**
-     * Destinataire des notifications, à défaut de réglage en base.
-     *
-     * C'est cette valeur qui sert en production : la table `config` n'est
-     * alimentée que par le seed de démonstration, qui n'y tourne jamais. Le
-     * photographe peut la remplacer sans toucher au code, depuis
-     * Administration → Réglages, clé `site.email`.
-     */
-    protected const EMAIL_PAR_DEFAUT = 'dodo15@msn.com';
-
     /**
      * Déclarée explicitement : depuis PHP 8.2, affecter une propriété non
      * déclarée émet une dépréciation.
@@ -148,7 +139,7 @@ class MessagesController extends AppController
      */
     protected function notifierPhotographe(Message $message): void
     {
-        $destinataire = $this->reglage('site.email', self::EMAIL_PAR_DEFAUT);
+        $destinataire = (new Notifieur())->adressePhotographe();
 
         // Le message est déjà en base et consultable depuis l'admin : un échec
         // d'envoi ne doit pas être remonté au visiteur, qui renverrait son
@@ -184,17 +175,5 @@ class MessagesController extends AppController
         } catch (Throwable $e) {
             $this->log(sprintf('%s non envoyé : %s', $quoi, $e->getMessage()), 'warning');
         }
-    }
-
-    /**
-     * @param string $cle Clé de réglage.
-     * @param string $defaut Valeur par défaut.
-     * @return string
-     */
-    protected function reglage(string $cle, string $defaut): string
-    {
-        $ligne = $this->fetchTable('Config')->find()->where(['cle' => $cle])->first();
-
-        return $ligne?->valeur ?: $defaut;
     }
 }

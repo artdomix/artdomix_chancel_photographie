@@ -59,7 +59,7 @@ $total = (int)$this->Paginator->param('count');
             $titre = (string)($photo->titre ?? '');
             $ratio = $this->Photo->ratio($photo);
             ?>
-            <li>
+            <li class="relative">
                 <button type="button" data-choix-photo
                         data-id="<?= h((string)$photo->id) ?>"
                         data-titre="<?= h($titre) ?>"
@@ -73,11 +73,12 @@ $total = (int)$this->Paginator->param('count');
                         <img src="<?= h($this->Photo->url($photo, 'thumb')) ?>" alt="" loading="lazy"
                              class="aspect-square w-full object-cover transition-opacity group-hover:opacity-75">
                         <?php if (!$photo->actif) : ?>
-                            <span class="absolute left-1 top-1 bg-noir/80 px-1.5 py-0.5 text-[0.65rem] text-gris">hors ligne</span>
+                            <span class="absolute right-1 top-1 bg-noir/80 px-1.5 py-0.5 text-[0.65rem] text-gris">hors ligne</span>
                         <?php endif; ?>
                     </span>
                     <span class="mt-1 block truncate text-xs text-gris group-hover:text-corail"><?= h($titre) ?></span>
                 </button>
+                <?= $this->element('admin/loupe', ['photo' => $photo]) ?>
             </li>
         <?php endforeach; ?>
 

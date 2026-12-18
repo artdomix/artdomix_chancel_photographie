@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Mailer;
+
+use App\Model\Entity\Candidature;
+use App\Model\Entity\Modele;
+use Cake\Mailer\Mailer;
+
+/**
+ * Courriels liés aux candidatures et aux fiches des modèles.
+ */
+class ModeleMailer extends Mailer
+{
+    /**
+     * Prévient le photographe d'une candidature.
+     *
+     * Les photos ne sont pas jointes : elles ne se consultent que dans
+     * l'administration.
+     *
+     * @param \App\Model\Entity\Candidature $candidature Candidature reçue.
+     * @param string $destinataire Adresse du photographe.
+     * @param string $lien Adresse de la candidature dans l'administration.
+     * @return void
+     */
+    public function candidature(Candidature $candidature, string $destinataire, string $lien): void
+    {
+        $this->setTo($destinataire)
+            ->setReplyTo($candidature->email, $candidature->nom_complet)
+            ->setSubject(__('Nouvelle candidature : {0}', $candidature->nom_complet))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('candidature', 'lien'))
+            ->viewBuilder()
+            ->setTemplate('candidature');
+    }
+
+    /**
+     * Accuse réception auprès du candidat.
+     *
+     * @param \App\Model\Entity\Candidature $candidature Candidature reçue.
+     * @param string $repondreA Adresse du photographe.
+     * @return void
+     */
+    public function accuseCandidature(Candidature $candidature, string $repondreA): void
+    {
+        $this->setTo($candidature->email, $candidature->nom_complet)
+            ->setReplyTo($repondreA)
+            ->setSubject(__('Votre candidature a bien été reçue'))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('candidature'))
+            ->viewBuilder()
+            ->setTemplate('candidature_accuse');
+    }
+
+    /**
+     * Prévient le photographe qu'un modèle propose de modifier sa fiche.
+     *
+     * @param \App\Model\Entity\Modele $modele Fiche concernée.
+     * @param string $destinataire Adresse du photographe.
+     * @param string $lien Adresse de la fiche dans l'administration.
+     * @return void
+     */
+    public function proposition(Modele $modele, string $destinataire, string $lien): void
+    {
+        $this->setTo($destinataire)
+            ->setSubject(__('{0} propose de modifier sa fiche', $modele->nom))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('modele', 'lien'))
+            ->viewBuilder()
+            ->setTemplate('modele_proposition');
+    }
+}

@@ -5,7 +5,13 @@ namespace App\Controller\Membre;
 
 use App\Model\Entity\Moodboard;
 use App\Model\Entity\Photo;
+use App\Model\Entity\User;
+use App\Model\Enum\Role;
+use App\Model\Enum\ThemeMoodboard;
+use App\Model\Enum\TypeMoodboard;
+use App\Model\Enum\Visibilite;
 use App\Service\Image\PhotoUploader;
+use App\Service\Notification\Notifieur;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
@@ -22,8 +28,8 @@ use Cake\Http\Response;
  * les destinataires qui n'ont pas de compte.
  *
  * Le destinataire peut aussi y verser ses propres images d'inspiration et en
- * retirer : un moodboard devient alors un échange entre le photographe et son
- * client, et non plus une simple présentation.
+ * retirer, et chaque membre peut créer les siens. Un moodboard de préparation se
+ * compose à plusieurs : les membres assignés le modifient ensemble.
  */
 class MoodboardsController extends AppController
 {
@@ -35,6 +41,16 @@ class MoodboardsController extends AppController
      * servir de stockage.
      */
     public const MAX_PHOTOS_MEMBRE = 40;
+
+    /**
+     * Moodboards qu'un membre peut créer.
+     */
+    public const MAX_MOODBOARDS = 20;
+
+    /**
+     * Membres qu'on peut assigner à un même moodboard.
+     */
+    public const MAX_MEMBRES = 10;
 
     /**
      * @param \Cake\Event\EventInterface $event Événement de démarrage.
@@ -68,6 +84,10 @@ class MoodboardsController extends AppController
         $this->set('commentaire', $this->fetchTable('MoodboardCommentaires')->newEmptyEntity());
         $this->set('peutCommenter', $this->Authorization->can($moodboard, 'commenter'));
         $this->set('peutGererPhotos', $this->Authorization->can($moodboard, 'gererPhotos'));
+        $this->set('peutModifier', $this->Authorization->can($moodboard, 'modifier'));
+        $this->set('peutAdministrer', $this->Authorization->can($moodboard, 'administrer'));
+        // Qui compose le moodboard ne regarde pas un simple visiteur.
+        $this->set('participe', $this->Authorization->can($moodboard, 'discuter'));
         $this->set('maxPhotosMembre', self::MAX_PHOTOS_MEMBRE);
         $this->set('peutMettreEnFavori', $this->Authorization->can($moodboard, 'mettreEnFavori'));
         $this->set('favoris', $this->favorisDuMembre((int)$moodboard->id));
@@ -75,6 +95,201 @@ class MoodboardsController extends AppController
     }
 
     /**
+     * Crée un moodboard, privé et à soi.
+     *
+     * @return \Cake\Http\Response|null
+     */
+    public function creer(): ?Response
+    {
+        // Tout membre connecté peut créer : il n'y a encore rien à protéger.
+        $this->Authorization->skipAuthorization();
+
+        $moi = (int)$this->Authentication->getIdentity()->getIdentifier();
+        $moodboards = $this->fetchTable('Moodboards');
+
+        if ($moodboards->find()->where(['user_id' => $moi])->count() >= self::MAX_MOODBOARDS) {
+            $this->Flash->error(__('Vous avez atteint la limite de {0} moodboards.', self::MAX_MOODBOARDS));
+
+            return $this->redirect(['controller' => 'Tableau', 'action' => 'index']);
+        }
+
+        /** @var \App\Model\Entity\Moodboard $moodboard */
+        $moodboard = $moodboards->newEmptyEntity();
+        $moodboard->type = TypeMoodboard::Preparation;
+        $moodboard->theme = ThemeMoodboard::MosaiqueFlip;
+
+        if ($this->request->is('post')) {
+            $moodboards->patchEntity($moodboard, $this->donneesPermises(true));
+            $moodboard->user_id = $moi;
+            $moodboard->visibilite = Visibilite::Prive;
+            $moodboard->commentaires_actifs = true;
+
+            if ($moodboards->save($moodboard)) {
+                $this->Flash->success(__('Moodboard créé. Ajoutez-y vos photos.'));
+
+                return $this->redirect(['action' => 'voir', $moodboard->id]);
+            }
+
+            $this->Flash->error(__("Le moodboard n'a pas pu être enregistré."));
+        }
+
+        $this->set(compact('moodboard'));
+        $this->set('peutAdministrer', true);
+        $this->set('title', 'Nouveau moodboard');
+
+        return $this->render('formulaire');
+    }
+
+    /**
+     * @param string|null $id Identifiant du moodboard.
+     * @return \Cake\Http\Response|null
+     */
+    public function modifier(?string $id = null): ?Response
+    {
+        $moodboard = $this->chargerMoodboard($id);
+        $this->Authorization->authorize($moodboard, 'modifier');
+        $peutAdministrer = $this->Authorization->can($moodboard, 'administrer');
+
+        if ($this->request->is(['post', 'put', 'patch'])) {
+            $moodboards = $this->fetchTable('Moodboards');
+            $moodboards->patchEntity($moodboard, $this->donneesPermises($peutAdministrer));
+
+            if ($moodboards->save($moodboard, ['associated' => []])) {
+                $this->Flash->success(__('Moodboard enregistré.'));
+
+                return $this->redirect(['action' => 'voir', $moodboard->id]);
+            }
+
+            $this->Flash->error(__("Le moodboard n'a pas pu être enregistré."));
+        }
+
+        $this->set(compact('moodboard', 'peutAdministrer'));
+        $this->set('title', 'Modifier le moodboard');
+
+        return $this->render('formulaire');
+    }
+
+    /**
+     * Champs qu'un membre peut changer.
+     *
+     * Liste blanche : la visibilité, le mot de passe ou le destinataire
+     * n'appartiennent qu'au photographe, et le type décide de qui modifie.
+     *
+     * @param bool $avecType Le type est-il modifiable ?
+     * @return array<string, mixed>
+     */
+    protected function donneesPermises(bool $avecType): array
+    {
+        return array_intersect_key(
+            $this->request->getData(),
+            array_flip(array_merge(['titre', 'description', 'theme'], $avecType ? ['type'] : [])),
+        );
+    }
+
+    /**
+     * Supprime le moodboard, et les photos de membres qui n'existaient que pour lui.
+     *
+     * @param string|null $id Identifiant du moodboard.
+     * @param \App\Service\Image\PhotoUploader|null $uploader Service d'import.
+     * @return \Cake\Http\Response|null
+     */
+    public function supprimer(?string $id = null, ?PhotoUploader $uploader = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $moodboard = $this->chargerMoodboard($id);
+        $this->Authorization->authorize($moodboard, 'administrer');
+
+        $photos = $moodboard->photos;
+        $this->fetchTable('Moodboards')->deleteOrFail($moodboard);
+
+        foreach ($photos as $photo) {
+            if ($uploader !== null && $this->estOrpheline($photo)) {
+                $uploader->supprimer($photo);
+            }
+        }
+
+        $this->Flash->success(__('Moodboard supprimé.'));
+
+        return $this->redirect(['controller' => 'Tableau', 'action' => 'index']);
+    }
+
+    /**
+     * Assigne un membre, désigné par son adresse.
+     *
+     * Par son adresse et non dans une liste : un membre n'a pas à savoir qui
+     * d'autre a un compte sur le site.
+     *
+     * @param string|null $id Identifiant du moodboard.
+     * @return \Cake\Http\Response|null
+     */
+    public function assigner(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $moodboard = $this->chargerMoodboard($id);
+        $this->Authorization->authorize($moodboard, 'administrer');
+        $retour = $this->redirect(['action' => 'voir', $moodboard->id]);
+
+        if (count($moodboard->membres) >= self::MAX_MEMBRES) {
+            $this->Flash->error(__('Un moodboard réunit {0} membres au plus.', self::MAX_MEMBRES));
+
+            return $retour;
+        }
+
+        $email = $this->request->getData('email');
+        /** @var \App\Model\Entity\User|null $membre */
+        $membre = $this->fetchTable('Users')->find('actifs')
+            ->where(['Users.email' => is_string($email) ? trim($email) : '', 'Users.role' => Role::Membre])
+            ->first();
+
+        if ($membre === null) {
+            $this->Flash->error(__('Aucun membre n\'a cette adresse. Le photographe peut lui ouvrir un compte.'));
+
+            return $retour;
+        }
+
+        $dejaLa = array_map(fn(User $m): int => $m->id, $moodboard->membres);
+
+        if (in_array($membre->id, [...$dejaLa, $moodboard->user_id, $moodboard->destinataire_id], true)) {
+            $this->Flash->info(__('Cette personne participe déjà au moodboard.'));
+
+            return $retour;
+        }
+
+        $this->fetchTable('Moodboards')->getAssociation('Membres')->link($moodboard, [$membre]);
+        (new Notifieur())->signaler(
+            $membre,
+            __('Vous participez au moodboard « {0} »', $moodboard->titre),
+            '/membre/moodboards/voir/' . $moodboard->id,
+        );
+        $this->Flash->success(__('Membre assigné et prévenu.'));
+
+        return $retour;
+    }
+
+    /**
+     * @param string|null $id Identifiant du moodboard.
+     * @param string|null $membreId Compte à retirer.
+     * @return \Cake\Http\Response|null
+     */
+    public function retirerMembre(?string $id = null, ?string $membreId = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $moodboard = $this->chargerMoodboard($id);
+        $this->Authorization->authorize($moodboard, 'administrer');
+
+        $this->fetchTable('Moodboards')->getAssociation('Membres')->junction()
+            ->deleteAll(['moodboard_id' => $moodboard->id, 'user_id' => (int)$membreId]);
+        $this->Flash->success(__('Membre retiré du moodboard.'));
+
+        return $this->redirect(['action' => 'voir', $moodboard->id]);
+    }
+
+    /**
+     * Dépose un commentaire, qui peut citer une photo du moodboard.
+     *
      * @param string|null $id Identifiant du moodboard.
      * @return \Cake\Http\Response|null
      */
@@ -92,18 +307,59 @@ class MoodboardsController extends AppController
         $commentaire = $commentaires->newEntity($this->request->getData());
         $commentaire->moodboard_id = $moodboard->id;
         $commentaire->user_id = $this->Authentication->getIdentity()->getIdentifier();
+        $commentaire->photo_id = $moodboard->photo((int)$this->request->getData('photo_id'))?->id;
 
-        // Modération a priori, comme partout ailleurs sur le site : un retour
-        // n'apparaît qu'une fois relu.
-        $commentaire->valide = false;
+        // Ceux qui composent le moodboard discutent sans attendre ; un visiteur
+        // passe par la relecture, comme partout ailleurs sur le site.
+        $commentaire->valide = $this->Authorization->can($moodboard, 'discuter');
 
         if ($commentaires->save($commentaire)) {
-            $this->Flash->success(__('Merci, votre retour a bien été transmis.'));
+            if ($commentaire->valide) {
+                $this->annoncerCommentaire($moodboard);
+            }
+
+            $this->Flash->success($commentaire->valide
+                ? __('Commentaire publié.')
+                : __('Merci, votre retour a bien été transmis.'));
         } else {
             $this->Flash->error(__("Votre retour n'a pas pu être enregistré."));
         }
 
         return $this->redirect(['action' => 'voir', $moodboard->id]);
+    }
+
+    /**
+     * Signale un commentaire aux autres participants, dans leur espace seulement :
+     * un courriel par message d'une discussion serait vite insupportable.
+     *
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard commenté.
+     * @return void
+     */
+    protected function annoncerCommentaire(Moodboard $moodboard): void
+    {
+        $moi = (int)$this->Authentication->getIdentity()->getIdentifier();
+        $participants = array_map(fn(User $m): int => $m->id, $moodboard->membres);
+        $participants = array_diff(
+            array_filter([...$participants, $moodboard->user_id, $moodboard->destinataire_id]),
+            [$moi],
+        );
+
+        if ($participants === []) {
+            return;
+        }
+
+        $comptes = $this->fetchTable('Users')->find('actifs')
+            ->where(['Users.id IN' => $participants, 'Users.role' => Role::Membre])
+            ->all();
+
+        foreach ($comptes as $compte) {
+            (new Notifieur())->signaler(
+                $compte,
+                __('Nouveau commentaire sur « {0} »', $moodboard->titre),
+                '/membre/moodboards/voir/' . $moodboard->id,
+                false,
+            );
+        }
     }
 
     /**
@@ -305,14 +561,7 @@ class MoodboardsController extends AppController
         $moodboard = $this->chargerMoodboard($id);
         $this->Authorization->authorize($moodboard, 'mettreEnFavori');
 
-        $photo = null;
-
-        foreach ($moodboard->photos as $candidate) {
-            if ($candidate->id === (int)$photoId) {
-                $photo = $candidate;
-                break;
-            }
-        }
+        $photo = $moodboard->photo((int)$photoId);
 
         // Seulement une photo du moodboard : sans ce contrôle, un identifiant
         // quelconque créerait un favori sur une photo que le membre ne voit pas.
@@ -395,6 +644,9 @@ class MoodboardsController extends AppController
 
                     return $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']);
                 },
+                'Users',
+                'Destinataires',
+                'Membres',
                 'MoodboardCommentaires' => fn($q) => $q
                     ->where(['MoodboardCommentaires.valide' => true])
                     ->orderBy(['MoodboardCommentaires.created' => 'ASC']),

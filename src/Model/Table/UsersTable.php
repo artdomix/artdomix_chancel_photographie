@@ -71,6 +71,13 @@ class UsersTable extends Table
         $this->hasMany('Moodboards', [
             'foreignKey' => 'user_id',
         ]);
+        $this->hasMany('Notifications', [
+            'foreignKey' => 'user_id',
+        ]);
+        // Une fiche modèle par compte, quand la personne pose pour le photographe.
+        $this->hasOne('Modeles', [
+            'foreignKey' => 'user_id',
+        ]);
     }
 
     /**
@@ -123,6 +130,10 @@ class UsersTable extends Table
         $validator
             ->boolean('actif')
             ->notEmptyString('actif');
+
+        $validator
+            ->boolean('alertes_courriel')
+            ->allowEmptyString('alertes_courriel');
 
         $validator
             ->scalar('token')

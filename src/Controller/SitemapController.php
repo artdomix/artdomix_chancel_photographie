@@ -50,6 +50,7 @@ class SitemapController extends AppController
             ['loc' => '/expositions', 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => '/videos', 'priority' => '0.5', 'changefreq' => 'monthly'],
             ['loc' => '/seances', 'priority' => '0.6', 'changefreq' => 'monthly'],
+            ['loc' => '/candidature', 'priority' => '0.6', 'changefreq' => 'yearly'],
             ['loc' => '/contact', 'priority' => '0.4', 'changefreq' => 'yearly'],
         ];
 
@@ -68,7 +69,6 @@ class SitemapController extends AppController
             'livres' => 'Livres',
             'expositions' => 'Expositions',
             'videos' => 'Videos',
-            'seances' => 'Shootings',
         ];
 
         foreach ($rubriques as $prefixe => $table) {
@@ -77,6 +77,23 @@ class SitemapController extends AppController
                 ->all();
 
             foreach ($entites as $entite) {
+                $urls[] = [
+                    'loc' => '/' . $prefixe . '/' . $entite->slug,
+                    'lastmod' => $entite->modified?->format('Y-m-d'),
+                    'priority' => '0.5',
+                    'changefreq' => 'monthly',
+                ];
+            }
+        }
+
+        // Deux rubriques à part : elles ne se contentent pas de la colonne `actif`.
+        $autres = [
+            'seances' => $this->fetchTable('Shootings')->find('publiques'),
+            'modeles' => $this->fetchTable('Modeles')->find('avecPage'),
+        ];
+
+        foreach ($autres as $prefixe => $requete) {
+            foreach ($requete->all() as $entite) {
                 $urls[] = [
                     'loc' => '/' . $prefixe . '/' . $entite->slug,
                     'lastmod' => $entite->modified?->format('Y-m-d'),
@@ -142,6 +159,7 @@ class SitemapController extends AppController
             'Disallow: /g/',
             'Disallow: /connexion',
             'Disallow: /reinitialiser',
+            'Disallow: /acces/',
             '',
             // La spécification exige une URL absolue : un chemin relatif est
             // ignoré par les moteurs.

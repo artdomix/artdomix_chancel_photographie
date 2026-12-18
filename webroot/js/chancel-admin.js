@@ -619,6 +619,214 @@
         }, true);
     }
 
+    // ------------------------------------------------------------ lightbox
+
+    var fenetreImage = null;
+    var imagesOuvertes = [];
+    var rangOuvert = 0;
+
+    /**
+     * Toute image de l'administration s'ouvre en grand au clic.
+     *
+     * Trois exceptions, où le clic a déjà un sens : l'éditeur de texte, où il
+     * sélectionne l'image, et les grilles où l'on choisit des photos (dans un
+     * bouton), qui portent une loupe `data-agrandir` à la place. Un seul écouteur
+     * sur le document : les images chargées ensuite par htmx sont couvertes.
+     */
+    function initLightbox() {
+        if (typeof window.HTMLDialogElement === 'undefined') {
+            return;
+        }
+
+        document.addEventListener('click', function (event) {
+            // Ctrl, Maj ou Cmd : on veut suivre le lien, dans un autre onglet.
+            if (event.ctrlKey || event.metaKey || event.shiftKey) {
+                return;
+            }
+
+            var loupe = event.target.closest('[data-agrandir]');
+            var image = loupe ? loupe.parentElement.querySelector('img') : event.target;
+
+            if (image && (loupe || estAgrandissable(image))) {
+                event.preventDefault();
+                ouvrirImage(image);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if ((event.key === 'Enter' || event.key === ' ') && event.target.hasAttribute
+                && event.target.hasAttribute('data-image-agrandissable')) {
+                event.preventDefault();
+                event.stopPropagation();
+                ouvrirImage(event.target);
+            }
+        }, true);
+
+        preparerImages();
+        document.addEventListener('htmx:afterSettle', preparerImages);
+    }
+
+    function estAgrandissable(image) {
+        return image.tagName === 'IMG'
+            && !!image.getAttribute('src')
+            && !image.closest('button, label, dialog, .note-editor');
+    }
+
+    /**
+     * Curseur et accès au clavier. Une image dans un lien garde celui du lien.
+     */
+    function preparerImages() {
+        document.querySelectorAll('main img:not([data-image-agrandissable])').forEach(function (image) {
+            if (!estAgrandissable(image)) {
+                return;
+            }
+
+            image.style.cursor = 'zoom-in';
+
+            if (!image.closest('a')) {
+                image.setAttribute('data-image-agrandissable', '');
+                image.setAttribute('role', 'button');
+                image.setAttribute('tabindex', '0');
+                image.setAttribute('aria-label', 'Agrandir' + (image.alt ? ' : ' + image.alt : ' la photo'));
+            }
+        });
+    }
+
+    function ouvrirImage(image) {
+        fenetreImage = fenetreImage || construireFenetreImage();
+
+        // Dans une grille de choix, on parcourt la grille ; ailleurs, la page.
+        var grille = image.closest('[data-choix-photos-resultats], #phototheque');
+
+        imagesOuvertes = grille
+            ? Array.prototype.slice.call(grille.querySelectorAll('img'))
+            : Array.prototype.slice.call(document.querySelectorAll('main img')).filter(estAgrandissable);
+        montrerImage(Math.max(0, imagesOuvertes.indexOf(image)));
+        fenetreImage.showModal();
+    }
+
+    function montrerImage(rang) {
+        rangOuvert = (rang + imagesOuvertes.length) % imagesOuvertes.length;
+
+        var source = imagesOuvertes[rangOuvert];
+        var grande = fenetreImage.querySelector('[data-image-grande]');
+        var lien = source.closest('a[href]');
+        var fiche = fenetreImage.querySelector('[data-image-fiche]');
+        var seule = imagesOuvertes.length < 2;
+
+        // Une déclinaison se reconnaît à la fin de son nom. Si la grande manque,
+        // on garde celle de la page : mieux vaut petite qu'absente.
+        grande.onerror = function () {
+            grande.onerror = null;
+            grande.src = source.src;
+        };
+        grande.src = source.src.replace(/-(thumb|grid|content)\.(jpeg|webp|avif)(\?.*)?$/, '-large.$2$3');
+        grande.alt = source.alt;
+
+        // Le clic ne suit plus le lien qui entourait l'image : il reste ici.
+        fiche.hidden = !lien || lien.href === source.src;
+        fiche.href = lien ? lien.href : '#';
+
+        fenetreImage.querySelector('[data-image-rang]').textContent = seule
+            ? ''
+            : (rangOuvert + 1) + ' / ' + imagesOuvertes.length;
+        fenetreImage.querySelectorAll('[data-image-pas]').forEach(function (bouton) {
+            bouton.hidden = seule;
+        });
+    }
+
+    function construireFenetreImage() {
+        var fenetre = document.createElement('dialog');
+        var bouton = 'h-11 w-11 rounded-full border border-white/30 bg-noir/70 text-xl hover:border-corail hover:text-corail';
+
+        fenetre.className = 'm-0 h-screen max-h-none w-screen max-w-none bg-noir/95 p-0 text-blanc-casse';
+        fenetre.setAttribute('aria-label', 'Photo en grand');
+        fenetre.innerHTML = '<div data-image-fond class="flex h-full w-full items-center justify-center p-4 md:p-16">'
+            + '<img data-image-grande alt="" class="max-h-full max-w-full object-contain">'
+            + '</div>'
+            + '<p class="absolute left-5 top-6 text-sm text-gris"><span data-image-rang class="tabular-nums"></span>'
+            + '<a data-image-fiche hidden class="ml-5 text-blanc-casse underline underline-offset-4 hover:text-corail">Ouvrir la page</a></p>'
+            + '<button type="button" data-image-fermer class="absolute right-5 top-4 ' + bouton + '" aria-label="Fermer">✕</button>'
+            + '<button type="button" data-image-pas="-1" class="absolute left-4 top-1/2 ' + bouton + '" aria-label="Photo précédente">‹</button>'
+            + '<button type="button" data-image-pas="1" class="absolute right-4 top-1/2 ' + bouton + '" aria-label="Photo suivante">›</button>';
+
+        fenetre.addEventListener('click', function (event) {
+            var pas = event.target.closest('[data-image-pas]');
+
+            if (pas) {
+                montrerImage(rangOuvert + parseInt(pas.dataset.imagePas, 10));
+            } else if (event.target.closest('[data-image-fermer]') || event.target.hasAttribute('data-image-fond')) {
+                fenetre.close();
+            }
+        });
+
+        fenetre.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                event.preventDefault();
+                montrerImage(rangOuvert + (event.key === 'ArrowRight' ? 1 : -1));
+            }
+        });
+
+        // L'image est lâchée à la fermeture : la suivante ne s'ouvre pas dessus.
+        fenetre.addEventListener('close', function () {
+            var grande = fenetre.querySelector('[data-image-grande]');
+
+            grande.onerror = null;
+            grande.removeAttribute('src');
+        });
+
+        document.body.appendChild(fenetre);
+
+        return fenetre;
+    }
+
+    // ---------------------------------------------------- lien à transmettre
+
+    /**
+     * Copie ou partage d'un lien. Le presse-papiers n'existe qu'en HTTPS : sans
+     * lui, l'adresse est sélectionnée, prête pour Ctrl + C.
+     */
+    function initLien() {
+        var bloc = document.querySelector('[data-lien]');
+
+        if (!bloc) {
+            return;
+        }
+
+        var champ = bloc.querySelector('[data-lien-adresse]');
+        var copier = bloc.querySelector('[data-lien-copier]');
+        var partager = bloc.querySelector('[data-lien-partager]');
+
+        function annoncer(texte) {
+            copier.textContent = texte;
+            document.querySelector('[data-lien-etat]').textContent = texte;
+        }
+
+        function selectionner() {
+            champ.focus();
+            champ.select();
+            annoncer('Ctrl + C pour copier');
+        }
+
+        copier.addEventListener('click', function () {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(champ.value).then(function () {
+                    annoncer('Copié');
+                }, selectionner);
+            } else {
+                selectionner();
+            }
+        });
+
+        if (navigator.share) {
+            partager.hidden = false;
+            partager.addEventListener('click', function () {
+                // Refermer la fenêtre de partage rejette la promesse : rien à dire.
+                navigator.share({ url: champ.value }).catch(function () {});
+            });
+        }
+    }
+
     // ----------------------------------------------------------- démarrage
 
     function demarrer() {
@@ -627,6 +835,8 @@
         initCompteurLegende();
         initSelecteursPhoto();
         initEditeurs();
+        initLightbox();
+        initLien();
     }
 
     if (document.readyState === 'loading') {

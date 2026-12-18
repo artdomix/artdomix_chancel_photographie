@@ -80,6 +80,7 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/connexion', ['controller' => 'Utilisateurs', 'action' => 'connexion']);
         $builder->connect('/deconnexion', ['controller' => 'Utilisateurs', 'action' => 'deconnexion']);
         $builder->connect('/mot-de-passe-oublie', ['controller' => 'Utilisateurs', 'action' => 'motDePasseOublie']);
+        $builder->connect('/acces/*', ['controller' => 'Utilisateurs', 'action' => 'acces']);
         $builder->connect('/reinitialiser/*', ['controller' => 'Utilisateurs', 'action' => 'reinitialiser']);
 
         /*
@@ -128,6 +129,8 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/expositions/*', ['controller' => 'Editorial', 'action' => 'exposition']);
         $builder->connect('/videos', ['controller' => 'Editorial', 'action' => 'videos']);
         $builder->connect('/videos/*', ['controller' => 'Editorial', 'action' => 'video']);
+        $builder->connect('/modeles/*', ['controller' => 'Editorial', 'action' => 'modele']);
+        $builder->connect('/candidature', ['controller' => 'Candidatures', 'action' => 'deposer']);
         $builder->connect('/seances', ['controller' => 'Editorial', 'action' => 'seances']);
         $builder->connect('/seances/*', ['controller' => 'Editorial', 'action' => 'seance']);
 

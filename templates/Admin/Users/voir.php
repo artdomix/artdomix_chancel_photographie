@@ -7,12 +7,16 @@
  * @var bool $soiMeme
  * @var iterable<\App\Model\Entity\Galerie> $galeries
  * @var iterable<\App\Model\Entity\Moodboard> $moodboards
+ * @var \App\Model\Entity\Modele|null $fiche
  * @var int $nbFavoris
  * @var int $nbRetours
  * @var bool $lienEnCours
+ * @var string|null $lienConnexion Lien qui vient d'être créé.
+ * @var bool $lienConnexionActif
  */
 
 use App\Model\Enum\Role;
+use App\Service\Compte\LienConnexion;
 
 $bouton = 'border border-white/20 px-4 py-2 text-sm hover:border-corail hover:text-corail';
 $date = fn($valeur): string => $valeur ? $valeur->format('d/m/Y à H:i') : '—';
@@ -32,6 +36,24 @@ $date = fn($valeur): string => $valeur ? $valeur->format('d/m/Y à H:i') : '—'
     </div>
 </div>
 
+<?php if ($lienConnexion !== null) : ?>
+    <section class="mb-10 max-w-3xl border border-corail p-5" aria-labelledby="titre-lien">
+        <h2 id="titre-lien" class="text-lg">Lien de connexion à transmettre</h2>
+        <p class="mb-4 mt-1 text-sm text-gris">
+            Il ouvre ce compte sans mot de passe pendant <?= LienConnexion::JOURS ?> jours. Chaque session dure
+            <?= LienConnexion::HEURES ?> heures. Copiez-le maintenant, il ne sera plus affiché.
+        </p>
+        <div class="flex flex-wrap gap-3" data-lien>
+            <input type="text" readonly value="<?= h($lienConnexion) ?>" aria-label="Lien de connexion" data-lien-adresse
+                   class="min-w-60 flex-1 border border-white/20 bg-noir-clair px-3 py-2 text-sm">
+            <button type="button" data-lien-copier
+                    class="bg-corail px-5 py-2 text-sm text-noir hover:bg-corail-sombre">Copier</button>
+            <button type="button" data-lien-partager hidden class="<?= $bouton ?>">Partager</button>
+        </div>
+        <p class="sr-only" role="status" data-lien-etat></p>
+    </section>
+<?php endif; ?>
+
 <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
     <div class="space-y-10">
         <section aria-labelledby="titre-identite">
@@ -43,6 +65,15 @@ $date = fn($valeur): string => $valeur ? $valeur->format('d/m/Y à H:i') : '—'
                 <dd><?= h($compte->societe ?: '—') ?></dd>
                 <dt class="text-gris">Téléphone</dt>
                 <dd><?= h($compte->telephone ?: '—') ?></dd>
+                <dt class="text-gris">Fiche modèle</dt>
+                <dd>
+                    <?php if ($fiche !== null) : ?>
+                        <a class="lien-souligne"
+                           href="<?= $this->Url->build(['controller' => 'Modeles', 'action' => 'modifier', $fiche->id]) ?>"><?= h($fiche->nom) ?></a>
+                    <?php else : ?>
+                        —
+                    <?php endif; ?>
+                </dd>
                 <dt class="text-gris">Créé le</dt>
                 <dd><?= h($date($compte->created)) ?></dd>
                 <dt class="text-gris">Dernière connexion</dt>
@@ -113,6 +144,23 @@ $date = fn($valeur): string => $valeur ? $valeur->format('d/m/Y à H:i') : '—'
         <a class="block text-center <?= $bouton ?>" href="<?= $this->Url->build(['action' => 'modifier', $compte->id]) ?>">
             Modifier le compte
         </a>
+
+        <?php if ($compte->actif && $compte->role === Role::Membre) : ?>
+            <?= $this->Form->postButton('Créer un lien de connexion', ['action' => 'creerLienConnexion', $compte->id], [
+                'class' => 'w-full bg-corail px-4 py-2 text-sm text-noir hover:bg-corail-sombre',
+            ] + ($lienConnexionActif ? ['confirm' => 'Le lien actuel cessera de fonctionner. Continuer ?'] : [])) ?>
+            <p class="text-xs text-gris">
+                <?= $lienConnexionActif
+                    ? h('Un lien est valable jusqu\'au ' . $date($compte->lien_connexion_expire) . '.')
+                    : h(sprintf('Sans mot de passe, à transmettre vous-même. Valable %d jours.', LienConnexion::JOURS)) ?>
+            </p>
+            <?php if ($compte->lien_connexion !== null) : ?>
+                <?= $this->Form->postButton('Révoquer le lien de connexion', ['action' => 'revoquerLienConnexion', $compte->id], [
+                    'class' => 'w-full ' . $bouton,
+                    'confirm' => 'Le lien et les sessions ouvertes avec lui seront fermés. Continuer ?',
+                ]) ?>
+            <?php endif; ?>
+        <?php endif; ?>
 
         <?php if ($compte->actif) : ?>
             <?= $this->Form->postButton($lienEnCours ? 'Renvoyer un lien d\'accès' : 'Envoyer un lien d\'accès', [

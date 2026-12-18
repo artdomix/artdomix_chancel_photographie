@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Model\Table;
 
 use App\Model\Enum\ThemeMoodboard;
+use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
 use Cake\Database\Type\EnumType;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -53,6 +55,7 @@ class MoodboardsTable extends Table
         // désormais une valeur hors liste, là où une chaîne libre aurait été
         // acceptée puis rejetée silencieusement par MySQL.
         $this->getSchema()->setColumnType('visibilite', EnumType::from(Visibilite::class));
+        $this->getSchema()->setColumnType('type', EnumType::from(TypeMoodboard::class));
         $this->getSchema()->setColumnType('theme', EnumType::from(ThemeMoodboard::class));
 
         $this->addBehavior('Timestamp');
@@ -65,6 +68,13 @@ class MoodboardsTable extends Table
         $this->belongsTo('Destinataires', [
             'foreignKey' => 'destinataire_id',
             'className' => 'Users',
+        ]);
+        $this->belongsToMany('Membres', [
+            'className' => 'Users',
+            'foreignKey' => 'moodboard_id',
+            'targetForeignKey' => 'user_id',
+            'joinTable' => 'moodboards_membres',
+            'sort' => ['Membres.prenom' => 'ASC', 'Membres.nom' => 'ASC'],
         ]);
         $this->hasMany('MoodboardCommentaires', [
             'foreignKey' => 'moodboard_id',
@@ -106,6 +116,10 @@ class MoodboardsTable extends Table
         $validator
             ->scalar('description')
             ->allowEmptyString('description');
+
+        $validator
+            ->enum('type', TypeMoodboard::class)
+            ->notEmptyString('type');
 
         // `enum()` plutôt que `scalar()` : la colonne est typée par ThemeMoodboard,
         // et une valeur hors des cas connus doit être refusée à la validation
@@ -170,5 +184,28 @@ class MoodboardsTable extends Table
         $rules->add($rules->existsIn(['destinataire_id'], 'Destinataires'), ['errorField' => 'destinataire_id']);
 
         return $rules;
+    }
+
+    /**
+     * Moodboards d'un membre : ceux qu'il a créés, qui lui sont adressés ou
+     * auxquels il est assigné.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Requête à filtrer.
+     * @param int $membre Identifiant du compte.
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findDuMembre(SelectQuery $query, int $membre): SelectQuery
+    {
+        // Sous-requête et non jointure : un moodboard à plusieurs membres
+        // sortirait autant de fois.
+        $assignes = $this->getAssociation('Membres')->junction()->find()
+            ->select(['moodboard_id'])
+            ->where(['user_id' => $membre]);
+
+        return $query->where(['OR' => [
+            $this->aliasField('user_id') => $membre,
+            $this->aliasField('destinataire_id') => $membre,
+            $this->aliasField('id') . ' IN' => $assignes,
+        ]]);
     }
 }

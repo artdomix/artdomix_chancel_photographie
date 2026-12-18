@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -12,6 +13,7 @@ use Cake\Validation\Validator;
  *
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsTo $Photos
  * @property \App\Model\Table\ShootingsTable&\Cake\ORM\Association\HasMany $Shootings
+ * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @method \App\Model\Entity\Modele newEmptyEntity()
  * @method \App\Model\Entity\Modele newEntity(array $data, array $options = [])
  * @method array<\App\Model\Entity\Modele> newEntities(array $data, array $options = [])
@@ -48,6 +50,9 @@ class ModelesTable extends Table
 
         $this->belongsTo('Photos', [
             'foreignKey' => 'photo_id',
+        ]);
+        $this->belongsTo('Users', [
+            'foreignKey' => 'user_id',
         ]);
         $this->hasMany('Shootings', [
             'foreignKey' => 'modele_id',
@@ -96,6 +101,14 @@ class ModelesTable extends Table
             ->boolean('actif')
             ->notEmptyString('actif');
 
+        $validator
+            ->integer('user_id')
+            ->allowEmptyString('user_id');
+
+        $validator
+            ->boolean('page_publique')
+            ->allowEmptyString('page_publique');
+
         return $validator;
     }
 
@@ -110,7 +123,29 @@ class ModelesTable extends Table
     {
         $rules->add($rules->isUnique(['slug']), ['errorField' => 'slug']);
         $rules->add($rules->existsIn(['photo_id'], 'Photos'), ['errorField' => 'photo_id']);
+        $rules->add($rules->existsIn(['user_id'], 'Users'), ['errorField' => 'user_id']);
+        $rules->add($rules->isUnique(['user_id'], [
+            'allowMultipleNulls' => true,
+            'message' => __('Ce compte est déjà relié à une autre fiche.'),
+        ]), ['errorField' => 'user_id']);
 
         return $rules;
+    }
+
+    /**
+     * Modèles qui ont une page à leur nom sur le site.
+     *
+     * Deux accords sont nécessaires : celui du photographe (`actif`) et celui de
+     * la personne (`page_publique`).
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Requête à filtrer.
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findAvecPage(SelectQuery $query): SelectQuery
+    {
+        return $query->where([
+            $this->aliasField('actif') => true,
+            $this->aliasField('page_publique') => true,
+        ]);
     }
 }

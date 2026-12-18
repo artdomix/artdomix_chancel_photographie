@@ -3,9 +3,21 @@
  * Layout de l'espace membre (clients).
  *
  * @var \App\View\AppView $this
+ * @var \App\Model\Entity\Modele|null $ficheModele
  */
 
 $identite = $this->getRequest()->getAttribute('identity');
+$liens = ['Tableau' => 'Mon espace'];
+
+if (($ficheModele ?? null) !== null) {
+    $liens += ['Seances' => 'Mes séances', 'Fiche' => 'Ma fiche'];
+}
+
+$liens += [
+    'Poses' => 'Mes poses',
+    'Compte' => $identite !== null ? (string)$identite->getOriginalData()->nom_complet : 'Mon compte',
+];
+$courant = $this->getRequest()->getParam('controller');
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -20,20 +32,16 @@ $identite = $this->getRequest()->getAttribute('identity');
 </head>
 <body class="flex min-h-screen flex-col">
     <header class="border-b border-white/10">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-5">
             <a href="<?= $this->Url->build(['prefix' => 'Membre', 'controller' => 'Tableau', 'action' => 'index']) ?>"
                class="font-display text-xl uppercase tracking-titre">
                 Chancel
             </a>
-            <nav class="flex items-center gap-6 text-sm" aria-label="Navigation de l'espace membre">
-                <a class="lien-souligne"
-                   href="<?= $this->Url->build(['prefix' => 'Membre', 'controller' => 'Tableau', 'action' => 'index']) ?>">
-                    Mes livraisons
-                </a>
-                <a class="lien-souligne"
-                   href="<?= $this->Url->build(['prefix' => 'Membre', 'controller' => 'Compte', 'action' => 'index']) ?>">
-                    <?= $identite !== null ? h($identite->getOriginalData()->nom_complet) : 'Mon compte' ?>
-                </a>
+            <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm" aria-label="Navigation de l'espace membre">
+                <?php foreach ($liens as $controleur => $libelle) : ?>
+                    <a class="lien-souligne" <?= $courant === $controleur ? 'aria-current="page"' : '' ?>
+                       href="<?= $this->Url->build(['prefix' => 'Membre', 'controller' => $controleur, 'action' => 'index']) ?>"><?= h($libelle) ?></a>
+                <?php endforeach; ?>
                 <a class="lien-souligne" href="<?= $this->Url->build('/deconnexion') ?>">Déconnexion</a>
             </nav>
         </div>

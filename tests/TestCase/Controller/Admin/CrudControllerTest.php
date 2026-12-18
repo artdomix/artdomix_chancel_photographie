@@ -34,7 +34,7 @@ class CrudControllerTest extends TestCase
      *
      * @var array<string>
      */
-    protected const CHAMPS_VIRTUELS = ['password'];
+    protected const CHAMPS_VIRTUELS = ['liste_taches', 'prevenir', 'password'];
 
     protected int $idAdmin;
 

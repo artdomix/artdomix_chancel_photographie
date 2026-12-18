@@ -12,11 +12,15 @@
  * @var \App\Model\Entity\MoodboardCommentaire $commentaire
  * @var bool $peutCommenter
  * @var bool $peutGererPhotos
+ * @var bool $peutModifier
+ * @var bool $peutAdministrer
+ * @var bool $participe
  * @var int $maxPhotosMembre
  * @var bool $peutMettreEnFavori
  * @var list<int> $favoris
  */
 
+$moi = $this->getRequest()->getAttribute('identity')->getOriginalData();
 $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
 
 $this->append('script', $this->Assets->moodboard());
@@ -30,7 +34,24 @@ $this->append('script', $this->Assets->moodboard());
     <span aria-current="page" class="text-blanc-casse"><?= h($moodboard->titre) ?></span>
 </nav>
 
-<h1 class="text-2xl md:text-4xl"><?= h($moodboard->titre) ?></h1>
+<div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+        <p class="mb-1 text-sm text-corail"><?= h($moodboard->type->label()) ?></p>
+        <h1 class="text-2xl md:text-4xl"><?= h($moodboard->titre) ?></h1>
+    </div>
+    <?php if ($peutModifier) : ?>
+        <div class="flex items-center gap-5 text-sm">
+            <a class="border border-white/20 px-4 py-2 hover:border-corail hover:text-corail"
+               href="<?= $this->Url->build(['action' => 'modifier', $moodboard->id]) ?>">Modifier</a>
+            <?php if ($peutAdministrer) : ?>
+                <?= $this->Form->postButton('Supprimer', ['action' => 'supprimer', $moodboard->id], [
+                    'class' => 'text-gris hover:text-red-400',
+                    'confirm' => 'Le moodboard, ses commentaires et les photos que vous y avez envoyées seront effacés. Continuer ?',
+                ]) ?>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+</div>
 <?php if ($moodboard->description) : ?>
     <p class="mt-3 max-w-2xl text-gris"><?= h($moodboard->description) ?></p>
 <?php endif; ?>
@@ -61,9 +82,13 @@ $this->append('script', $this->Assets->moodboard());
     ]) ?>
 <?php endif; ?>
 
+<?php if ($participe) : ?>
+    <?= $this->element('membre/participants_moodboard', compact('moodboard', 'peutAdministrer')) ?>
+<?php endif; ?>
+
 <?php if ($moodboard->commentaires_actifs) : ?>
     <section class="mt-16 max-w-2xl border-t border-white/10 pt-10">
-        <h2 class="mb-6 text-xl">Vos retours</h2>
+        <h2 class="mb-6 text-xl">Commentaires</h2>
 
         <?php if (count($moodboard->moodboard_commentaires) > 0) : ?>
             <ul class="mb-10 space-y-6">
@@ -73,6 +98,7 @@ $this->append('script', $this->Assets->moodboard());
                             <?= h($retour->auteur ?: 'Anonyme') ?>
                             — <?= h($retour->created?->format('d/m/Y')) ?>
                         </p>
+                        <?= $this->element('photo_citee', ['moodboard' => $moodboard, 'commentaire' => $retour]) ?>
                         <p class="mt-2"><?= nl2br(h($retour->contenu)) ?></p>
                     </li>
                 <?php endforeach; ?>
@@ -83,19 +109,22 @@ $this->append('script', $this->Assets->moodboard());
             <?= $this->Form->create($commentaire, [
                 'url' => ['action' => 'commenter', $moodboard->id],
                 'class' => 'space-y-4',
+                'id' => 'commenter',
             ]) ?>
                 <?= $this->Form->control('auteur', [
                     'label' => ['text' => 'Votre nom', 'class' => 'mb-2 block text-sm text-gris'],
+                    'default' => trim($moi->prenom . ' ' . $moi->nom),
                     'required' => true,
                     'class' => $champ,
                 ]) ?>
                 <?= $this->Form->control('contenu', [
                     'type' => 'textarea',
                     'rows' => 4,
-                    'label' => ['text' => 'Votre retour', 'class' => 'mb-2 block text-sm text-gris'],
+                    'label' => ['text' => 'Votre commentaire', 'class' => 'mb-2 block text-sm text-gris'],
                     'required' => true,
                     'class' => $champ,
                 ]) ?>
+                <?= $this->element('citer_photo', ['moodboard' => $moodboard]) ?>
                 <?= $this->Form->button('Envoyer', [
                     'class' => 'border border-corail px-6 py-3 font-display text-sm uppercase tracking-titre text-corail hover:bg-corail hover:text-noir',
                 ]) ?>

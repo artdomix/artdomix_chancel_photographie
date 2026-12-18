@@ -7,6 +7,7 @@ use App\Model\Entity\Album;
 use App\Model\Entity\Photo;
 use App\Model\Table\AlbumsTable;
 use App\Model\Table\PhotosTable;
+use App\Service\Image\PhotosSimilaires;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\ORM\Query\SelectQuery;
@@ -166,6 +167,10 @@ class PortfolioController extends AppController
         $this->set('precedente', $voisines['precedente'] ?? null);
         $this->set('suivante', $voisines['suivante'] ?? null);
         $this->set('memeSerie', $voisines['autres'] ?? []);
+        $this->set('similaires', (new PhotosSimilaires())->pour(
+            $photo,
+            array_column($voisines['autres'] ?? [], 'id'),
+        ));
         $this->set('ancetres', $serie === null
             ? []
             : $this->Albums->find('path', for: $serie->id)->all());

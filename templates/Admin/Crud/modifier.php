@@ -11,6 +11,7 @@
  * @var array<string, array<string, mixed>> $champs
  * @var string $sectionTitre
  * @var string $sectionSingulier
+ * @var string|null $encart
  */
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail';
@@ -33,6 +34,10 @@ if ($editeur) {
             : h('Modifier : ' . $sectionSingulier) ?>
     </h1>
 </div>
+
+<?php if ($encart !== null) : ?>
+    <?= $this->element($encart, ['entite' => $entite]) ?>
+<?php endif; ?>
 
 <?= $this->Form->create($entite, ['class' => ($editeur ? 'max-w-4xl' : 'max-w-xl') . ' space-y-5']) ?>
     <?php foreach ($champs as $nom => $options) : ?>

@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 
 use App\Mailer\GalerieMailer;
 use App\Model\Enum\Role;
+use App\Service\Notification\Notifieur;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\Routing\Router;
@@ -157,6 +158,13 @@ class GaleriesController extends AppController
         // L'échec d'envoi est signalé au photographe — c'est lui qui agit, il
         // doit savoir que le client n'a rien reçu — mais sans erreur 500.
         try {
+            // Ajoutée aux nouveautés sans second courriel : celui de livraison part ici.
+            (new Notifieur())->signaler(
+                $galerie->client,
+                __('Vos photos sont prêtes : {0}', $galerie->nom),
+                '/membre/galeries/voir/' . $galerie->id,
+                false,
+            );
             (new GalerieMailer())->send('livraison', [$galerie, $galerie->client, $lien]);
             $this->Flash->success(__('Courriel envoyé à {0}.', $galerie->client->email));
         } catch (Throwable $e) {

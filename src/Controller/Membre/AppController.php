@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Membre;
 
 use App\Controller\AppController as BaseController;
+use App\Model\Entity\Modele;
 use Cake\Event\EventInterface;
 
 /**
@@ -17,6 +18,14 @@ use Cake\Event\EventInterface;
  */
 class AppController extends BaseController
 {
+    /**
+     * Fiche modèle reliée au compte connecté, s'il y en a une. Le menu ne montre
+     * « Mes séances » et « Ma fiche » qu'à ceux qui en ont.
+     *
+     * @var \App\Model\Entity\Modele|null
+     */
+    protected ?Modele $ficheModele = null;
+
     /**
      * @param \Cake\Event\EventInterface $event Événement de démarrage.
      * @return void
@@ -34,5 +43,12 @@ class AppController extends BaseController
         }
 
         $this->viewBuilder()->setLayout('membre');
+
+        /** @var \App\Model\Entity\Modele|null $fiche */
+        $fiche = $this->fetchTable('Modeles')->find()
+            ->where(['Modeles.user_id' => (int)$this->Authentication->getIdentity()->getIdentifier()])
+            ->first();
+        $this->ficheModele = $fiche;
+        $this->set('ficheModele', $fiche);
     }
 }

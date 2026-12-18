@@ -20,6 +20,8 @@ use App\Command\ImporterInspirationCommand;
 use App\Command\ImporterPortfolioCommand;
 use App\Command\InstagramPublierCommand;
 use App\Middleware\HostHeaderMiddleware;
+use App\Middleware\SessionParLienMiddleware;
+use App\Service\Candidature\PhotosCandidature;
 use App\Service\Image\DerivativeGenerator;
 use App\Service\Image\ExifReader;
 use App\Service\Image\PhotoUploader;
@@ -128,6 +130,7 @@ class Application extends BaseApplication implements
             // qu'aucune zone ne puisse être oubliée. C'est l'inverse de l'ancien
             // site, qui ouvrait tout puis refermait sur le préfixe `admin` — un
             // oubli y exposait la page au lieu de la fermer.
+            ->add(new SessionParLienMiddleware())
             ->add(new AuthenticationMiddleware($this))
             ->add(new AuthorizationMiddleware($this));
 
@@ -226,6 +229,13 @@ class Application extends BaseApplication implements
             ->addArgument(DerivativeGenerator::class)
             ->addArgument(ExifReader::class)
             ->addArgument(UploadValidator::class);
+
+        // Validateur plus strict que celui de l'administration : ces fichiers
+        // viennent d'un formulaire ouvert à tous.
+        $container->add(PhotosCandidature::class, fn() => new PhotosCandidature(
+            ROOT . DS . 'storage' . DS . 'candidatures',
+            new UploadValidator(PhotosCandidature::MAX_MO * 1024 * 1024),
+        ));
 
         // Déclaré par fabrique : le publicateur lit la configuration et les
         // dossiers de l'application, et les tests le remplacent sans toucher au

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Model\Enum\Role;
+use App\Model\Enum\StatutCandidature;
 use App\Model\Enum\StatutPublication;
 use App\Service\Instagram\ConfigurationInstagram;
 
@@ -25,6 +27,32 @@ class TableauController extends AppController
             'nbAlbums' => $this->fetchTable('Albums')->find()->count(),
             'nbMoodboards' => $this->fetchTable('Moodboards')->find()->count(),
             'nbMessagesNonLus' => $messages->find()->where(['lu' => false])->count(),
+            'messagesNonLus' => $messages->find()
+                ->contain(['Demandes'])
+                ->where(['Messages.lu' => false])
+                ->orderBy(['Messages.created' => 'DESC'])
+                ->limit(5)
+                ->all(),
+            'nbSansAlbum' => $photos->find('sansAlbum')->count(),
+            'photosSansAlbum' => $photos->find('sansAlbum')->orderBy(['Photos.id' => 'DESC'])->limit(6)->all(),
+            // Ce qui attend une décision : sans ce rappel, il faudrait ouvrir
+            // chaque section pour savoir si quelqu'un attend une réponse.
+            'aTraiter' => array_filter([
+                'Candidatures' => $this->fetchTable('Candidatures')->find()
+                    ->where(['statut' => StatutCandidature::Nouvelle])->count(),
+                'Retours' => $this->fetchTable('MoodboardCommentaires')->find()
+                    ->where(['valide' => false])->count(),
+                'Modeles' => $this->fetchTable('Modeles')->find()
+                    ->where(['proposition_le IS NOT' => null])->count(),
+            ]),
+            // Publiés sans relecture entre participants : c'est ici que le
+            // photographe les voit passer.
+            'derniersRetours' => $this->fetchTable('MoodboardCommentaires')->find()
+                ->contain(['Moodboards'])
+                ->innerJoinWith('Users', fn($q) => $q->where(['Users.role' => Role::Membre]))
+                ->orderBy(['MoodboardCommentaires.created' => 'DESC'])
+                ->limit(5)
+                ->all(),
             'dernieresPhotos' => $photos->find('chronologique')->limit(6)->all(),
             // Un échec de publication planifiée n'arrive à personne : sans ce
             // rappel, le photographe ne l'apprendrait qu'en ouvrant la section.

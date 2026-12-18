@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Membre;
 
+use App\Model\Entity\Moodboard;
+use Cake\I18n\Date;
+
 /**
  * Accueil de l'espace membre : ce que le client a reçu.
  */
@@ -23,12 +26,22 @@ class TableauController extends AppController
             ->all();
 
         $moodboards = $this->fetchTable('Moodboards')->find()
-            ->where(['destinataire_id' => $moiId])
-            ->orderBy(['created' => 'DESC'])
-            ->all();
+            ->find('duMembre', membre: $moiId)
+            ->orderBy(['Moodboards.created' => 'DESC'])
+            ->all()
+            ->groupBy(fn(Moodboard $m): string => $m->type->value)
+            ->toArray();
 
         $this->Authorization->skipAuthorization();
-        $this->set(compact('galeries', 'moodboards'));
+        $nouveautes = $this->fetchTable('Notifications')->find('nonLues', membre: $moiId)->limit(10)->all();
+
+        $prochaine = $this->fetchTable('Shootings')->find()
+            ->innerJoinWith('Modeles')
+            ->where(['Modeles.user_id' => $moiId, 'Shootings.date_shooting >=' => Date::today()])
+            ->orderBy(['Shootings.date_shooting' => 'ASC'])
+            ->first();
+
+        $this->set(compact('galeries', 'moodboards', 'nouveautes', 'prochaine'));
         $this->set('title', 'Mon espace');
     }
 }

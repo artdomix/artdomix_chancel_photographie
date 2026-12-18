@@ -33,7 +33,50 @@ class EditorialController extends AppController
             'expositions', 'exposition',
             'videos', 'video',
             'seances', 'seance',
+            'modele',
         ]);
+    }
+
+    /**
+     * Page d'un modèle qui a donné son accord : ses séances et ses photos.
+     *
+     * Les photos viennent des albums publics de ses séances publiques. Une photo
+     * retirée du site ou un album privé n'y apparaissent donc jamais.
+     *
+     * @param string|null $slug Slug du modèle.
+     * @return void
+     */
+    public function modele(?string $slug = null): void
+    {
+        $modele = $this->fetchTable('Modeles')->find('avecPage')
+            ->where(['Modeles.slug' => (string)$slug])
+            ->contain(['Photos'])
+            ->first();
+
+        if ($modele === null) {
+            throw new NotFoundException();
+        }
+
+        $seances = $this->fetchTable('Shootings')->find('publiques')
+            ->where(['Shootings.modele_id' => $modele->id])
+            ->contain(['Photos'])
+            ->orderBy(['Shootings.date_shooting' => 'DESC', 'Shootings.titre' => 'ASC'])
+            ->all();
+
+        $albums = $seances->extract('album_id')->filter()->toList();
+        $photos = [];
+
+        if ($albums !== []) {
+            $photos = $this->fetchTable('Photos')->find('actives')
+                ->innerJoinWith('Albums', fn(SelectQuery $q) => $q->find('publics')->where(['Albums.id IN' => $albums]))
+                ->groupBy(['Photos.id'])
+                ->orderBy(['MIN(AlbumsPhotos.ordre)' => 'ASC', 'Photos.id' => 'ASC'])
+                ->limit(48)
+                ->all();
+        }
+
+        $this->set(compact('modele', 'seances', 'photos'));
+        $this->set('title', $modele->nom . ' — Chancel Photographie');
     }
 
     /**
@@ -46,7 +89,7 @@ class EditorialController extends AppController
      */
     public function seances(): void
     {
-        $seances = $this->actifs($this->fetchTable('Shootings'))
+        $seances = $this->fetchTable('Shootings')->find('publiques')
             ->contain(['Photos', 'Modeles' => fn(SelectQuery $q) => $q->where(['Modeles.actif' => true])])
             ->orderBy(['Shootings.date_shooting' => 'DESC', 'Shootings.titre' => 'ASC'])
             ->all();
@@ -68,6 +111,10 @@ class EditorialController extends AppController
             // séance restée en ligne : c'est souvent une demande de la personne.
             'Modeles' => fn(SelectQuery $q) => $q->where(['Modeles.actif' => true])->contain(['Photos']),
         ]);
+
+        if ($seance->estAVenir() && !$seance->date_shooting->isToday()) {
+            throw new NotFoundException();
+        }
 
         // L'album n'est chargé que s'il est public : une séance en ligne peut
         // pointer vers un album encore privé, qu'il ne faut pas exposer.

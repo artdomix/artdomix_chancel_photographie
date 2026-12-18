@@ -57,4 +57,23 @@ class ContactMailer extends Mailer
             ->viewBuilder()
             ->setTemplate('contact_accuse');
     }
+
+    /**
+     * Réponse du photographe, écrite depuis l'administration.
+     *
+     * @param \App\Model\Entity\Message $message Message d'origine.
+     * @param string $reponse Texte de la réponse.
+     * @param string $photographe Adresse où la conversation continue.
+     * @return void
+     */
+    public function reponse(Message $message, string $reponse, string $photographe): void
+    {
+        $this->setTo($message->email, $message->nom)
+            ->setReplyTo($photographe)
+            ->setSubject('Re: ' . ($message->sujet ?: __('votre message')))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('message', 'reponse'))
+            ->viewBuilder()
+            ->setTemplate('contact_reponse');
+    }
 }

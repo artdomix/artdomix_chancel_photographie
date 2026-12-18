@@ -15,6 +15,7 @@ declare(strict_types=1);
  * @license   https://opensource.org/licenses/mit-license.php MIT License
  */
 
+use Cake\Cache\Cache;
 use Cake\Chronos\Chronos;
 use Cake\Core\Configure;
 use Cake\TestSuite\ConnectionHelper;
@@ -63,3 +64,7 @@ ConnectionHelper::addTestAliases();
     [],
     ['plugin' => 'Captcha'],
 ]);
+
+// La description des tables est gardée en cache d'une exécution à l'autre : après
+// une nouvelle migration, les tests liraient encore l'ancien schéma.
+Cache::clear('_cake_model_');

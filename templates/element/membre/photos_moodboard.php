@@ -1,6 +1,6 @@
 <?php
 /**
- * Liste des photos du moodboard, avec favoris et retrait.
+ * Liste des photos du moodboard, avec favoris, citation et retrait.
  *
  * Séparée de la scène animée plutôt que greffée dessus : chacun des huit
  * thèmes place, recadre et anime ses vignettes à sa façon, et un bouton posé
@@ -54,9 +54,16 @@ $moi = $identite !== null ? (int)$identite->getIdentifier() : null;
                         <?php elseif ($photo->user_id === $moi) : ?>
                             Ajoutée par vous
                         <?php else : ?>
-                            Ajoutée par le destinataire
+                            Ajoutée par un membre
                         <?php endif; ?>
                     </span>
+                    <?php // Révélé par le script : sans lui, la photo se choisit dans le formulaire. ?>
+                    <?php if ($moodboard->commentaires_actifs) : ?>
+                        <button type="button" hidden data-citer="<?= h((string)$photo->id) ?>"
+                                class="mt-auto self-start text-xs text-gris underline-offset-4 hover:text-corail hover:underline">
+                            Commenter cette photo
+                        </button>
+                    <?php endif; ?>
                     <?php if ($peutGererPhotos) : ?>
                         <?= $this->Form->postButton('Retirer', [
                             'action' => 'retirerPhoto',

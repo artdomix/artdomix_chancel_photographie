@@ -93,6 +93,13 @@ $adresse = fn(array $requete): string => $this->Url->build(['action' => 'index',
                     <td class="py-2 pr-4"><?= $compte->actif ? 'Actif' : '<span class="text-gris">Désactivé</span>' ?></td>
                     <td class="py-2 text-right">
                         <span class="flex justify-end gap-3">
+                            <?php if ($compte->role === Role::Membre && $compte->actif) : ?>
+                                <?= $this->Form->postLink('Lien de connexion', ['action' => 'creerLienConnexion', $compte->id], [
+                                    'class' => 'text-gris hover:text-corail',
+                                ] + ($compte->lien_connexion_expire?->isFuture() ? [
+                                    'confirm' => 'Un lien est déjà valable : en créer un nouveau l\'annule. Continuer ?',
+                                ] : [])) ?>
+                            <?php endif; ?>
                             <a class="lien-souligne"
                                href="<?= $this->Url->build(['action' => 'voir', $compte->id]) ?>">Fiche</a>
                             <a class="lien-souligne"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Table;
 
 use Cake\Database\Expression\QueryExpression;
+use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -44,6 +45,8 @@ use Cake\Validation\Validator;
  */
 class PhotosTable extends Table
 {
+    use LocatorAwareTrait;
+
     /**
      * Initialize method
      *
@@ -231,6 +234,33 @@ class PhotosTable extends Table
     public function findActives(SelectQuery $query): SelectQuery
     {
         return $query->where([$this->aliasField('actif') => true]);
+    }
+
+    /**
+     * Photos que le photographe a envoyées et n'a rangées nulle part.
+     *
+     * Écartées : celles des membres (`user_id`) et des imports (`origine`),
+     * celles qui sont dans un moodboard, et les couvertures d'album, qui servent
+     * déjà même si elles ne figurent pas dans la série.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Requête à filtrer.
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findSansAlbum(SelectQuery $query): SelectQuery
+    {
+        $id = $this->aliasField('id');
+
+        return $query->where([
+            $this->aliasField('user_id') . ' IS' => null,
+            $this->aliasField('origine') . ' IS' => null,
+            $id . ' NOT IN' => $this->fetchTable('AlbumsPhotos')->find()->select(['photo_id']),
+        ])->where([
+            $id . ' NOT IN' => $this->fetchTable('MoodboardsPhotos')->find()->select(['photo_id']),
+        ])->where([
+            $id . ' NOT IN' => $this->fetchTable('Albums')->find()
+                ->select(['cover_photo_id'])
+                ->where(['cover_photo_id IS NOT' => null]),
+        ]);
     }
 
     /**

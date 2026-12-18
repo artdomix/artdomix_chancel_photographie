@@ -10,6 +10,7 @@
  * @var \App\Model\Entity\Photo|null $precedente
  * @var \App\Model\Entity\Photo|null $suivante
  * @var array<\App\Model\Entity\Photo> $memeSerie
+ * @var list<\App\Model\Entity\Photo> $similaires
  * @var iterable $ancetres
  */
 use App\Model\Entity\Photo;
@@ -210,6 +211,28 @@ $partages = [
                         <span class="cadre block aspect-square">
                             <img src="<?= h($this->Photo->url($voisine, 'thumb', 'jpeg')) ?>"
                                  alt="<?= h((string)($voisine->titre ?? '')) ?>"
+                                 width="320" height="320" loading="lazy"
+                                 class="h-full w-full object-cover">
+                        </span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>
+
+<?php if ($similaires !== []) : ?>
+    <section class="conteneur mt-20 md:mt-28">
+        <h2 class="mb-10 text-3xl tracking-[-0.035em] md:text-4xl">Photos similaires</h2>
+
+        <ul class="grid grid-cols-3 gap-3 md:grid-cols-6 md:gap-4" data-anim="grille">
+            <?php foreach ($similaires as $similaire) : ?>
+                <?php // Sans `?serie=` : la photo vient d'ailleurs, sa page retrouve sa propre série. ?>
+                <li data-anim-item>
+                    <a class="group block" href="<?= $this->Url->build('/photo/' . $similaire->slug) ?>" data-curseur="Voir">
+                        <span class="cadre block aspect-square">
+                            <img src="<?= h($this->Photo->url($similaire, 'thumb', 'jpeg')) ?>"
+                                 alt="<?= h((string)($similaire->titre ?? '')) ?>"
                                  width="320" height="320" loading="lazy"
                                  class="h-full w-full object-cover">
                         </span>

@@ -15,6 +15,8 @@ use Cake\ORM\Entity;
  * @property string|null $telephone
  * @property string|null $sujet
  * @property string $contenu
+ * @property string|null $reponse
+ * @property \Cake\I18n\DateTime|null $repondu_le
  * @property bool $lu
  * @property bool $traite
  * @property string|null $ip

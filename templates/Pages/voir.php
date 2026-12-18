@@ -31,5 +31,9 @@
     ?>
     <div class="prose-chancel max-w-3xl">
         <?= $page->contenu ?>
+
+        <?php if ($page->slug === 'poser-pour-moi') : ?>
+            <p><a class="bouton no-underline" href="<?= $this->Url->build('/candidature') ?>">Déposer ma candidature <span aria-hidden="true">→</span></a></p>
+        <?php endif; ?>
     </div>
 </article>

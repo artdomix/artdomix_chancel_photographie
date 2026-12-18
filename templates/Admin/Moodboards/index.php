@@ -5,8 +5,11 @@
  * @var array<int, \App\Model\Entity\Photo> $apercus
  * @var array<int, int> $nombresPhotos
  * @var iterable<\App\Model\Entity\CategorieMoodboard> $categories
+ * @var \App\Model\Enum\TypeMoodboard|null $type
  * @var string $categorie Slug de la catégorie filtrée, ou chaîne vide.
  */
+
+use App\Model\Enum\TypeMoodboard;
 
 $puce = 'inline-block border px-3 py-1 text-xs';
 $puceActive = $puce . ' border-corail text-corail';
@@ -18,14 +21,25 @@ $puceInactive = $puce . ' border-white/15 text-gris hover:border-corail hover:te
        href="<?= $this->Url->build(['action' => 'modifier']) ?>">Nouveau</a>
 </div>
 
+<nav class="mb-6 flex flex-wrap gap-6 text-sm" aria-label="Filtrer par type">
+    <?php foreach ([null, ...TypeMoodboard::cases()] as $cas) : ?>
+        <a class="<?= $type === $cas ? 'text-corail' : 'lien-souligne text-gris' ?>"
+           <?= $type === $cas ? 'aria-current="page"' : '' ?>
+           href="<?= $this->Url->build(['action' => 'index', '?' => array_filter([
+               'type' => $cas?->value,
+               'categorie' => $categorie,
+           ])]) ?>"><?= h($cas?->label() ?? 'Tous') ?></a>
+    <?php endforeach; ?>
+</nav>
+
 <?php if (count($categories) > 0) : ?>
     <nav class="mb-6 flex flex-wrap gap-2" aria-label="Filtrer par catégorie">
         <a class="<?= $categorie === '' ? $puceActive : $puceInactive ?>"
-           href="<?= $this->Url->build(['action' => 'index']) ?>"
+           href="<?= $this->Url->build(['action' => 'index', '?' => array_filter(['type' => $type?->value])]) ?>"
            <?= $categorie === '' ? 'aria-current="page"' : '' ?>>Toutes</a>
         <?php foreach ($categories as $entree) : ?>
             <a class="<?= $categorie === $entree->slug ? $puceActive : $puceInactive ?>"
-               href="<?= $this->Url->build(['action' => 'index', '?' => ['categorie' => $entree->slug]]) ?>"
+               href="<?= $this->Url->build(['action' => 'index', '?' => array_filter(['type' => $type?->value, 'categorie' => $entree->slug])]) ?>"
                <?= $categorie === $entree->slug ? 'aria-current="page"' : '' ?>><?= h($entree->nom) ?></a>
         <?php endforeach; ?>
     </nav>
@@ -38,6 +52,7 @@ $puceInactive = $puce . ' border-white/15 text-gris hover:border-corail hover:te
             <th scope="col" class="py-2"><span class="sr-only">Aperçu</span></th>
             <th scope="col" class="py-2">Titre</th>
             <th scope="col" class="py-2">Photos</th>
+            <th scope="col" class="py-2">Type</th>
             <th scope="col" class="py-2">Thème</th>
             <th scope="col" class="py-2">Visibilité</th>
             <th scope="col" class="py-2">Destinataire</th>
@@ -75,7 +90,12 @@ $puceInactive = $puce . ' border-white/15 text-gris hover:border-corail hover:te
                         <span class="ml-1 text-xs text-corail" title="Protégé par mot de passe">🔒</span>
                     <?php endif; ?>
                 </td>
-                <td class="py-2 text-gris"><?= h($moodboard->destinataire->email ?? '—') ?></td>
+                <td class="py-2 text-gris">
+                    <?= h($moodboard->destinataire->email ?? '—') ?>
+                    <?php if ($moodboard->membres !== []) : ?>
+                        <span class="block text-xs"><?= h(sprintf('+ %d membre(s) assigné(s)', count($moodboard->membres))) ?></span>
+                    <?php endif; ?>
+                </td>
                 <td class="py-2 text-gris"><?= h((string)$moodboard->vues) ?></td>
                 <td class="py-2 text-right">
                     <span class="flex justify-end gap-3">
@@ -83,6 +103,12 @@ $puceInactive = $puce . ' border-white/15 text-gris hover:border-corail hover:te
                            href="<?= $this->Url->build('/m/' . $moodboard->share_token) ?>">Voir</a>
                         <a class="lien-souligne"
                            href="<?= $this->Url->build(['action' => 'modifier', $moodboard->id]) ?>">Modifier</a>
+                        <?php if ($moodboard->destinataire !== null || $moodboard->membres !== []) : ?>
+                            <?= $this->Form->postLink('Prévenir', ['action' => 'prevenir', $moodboard->id], [
+                                'class' => 'text-gris hover:text-corail',
+                                'confirm' => 'Prévenir le destinataire et les membres assignés que ce moodboard les attend ?',
+                            ]) ?>
+                        <?php endif; ?>
                         <?= $this->Form->postLink('Révoquer le lien', ['action' => 'revoquer', $moodboard->id], [
                             'class' => 'text-gris hover:text-red-400',
                             'confirm' => 'Les liens déjà envoyés cesseront de fonctionner. Continuer ?',

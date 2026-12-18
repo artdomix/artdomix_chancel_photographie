@@ -1041,11 +1041,42 @@
         }
     }
 
+    /**
+     * « Commenter cette photo » : choisit la photo dans le formulaire et y mène.
+     *
+     * Les boutons arrivent masqués, ils ne feraient rien sans script.
+     */
+    function initCitations() {
+        var formulaire = document.getElementById('commenter');
+
+        if (!formulaire) {
+            return;
+        }
+
+        document.querySelectorAll('[data-citer]').forEach(function (bouton) {
+            bouton.hidden = false;
+            bouton.addEventListener('click', function () {
+                var choix = formulaire.querySelector('input[name="photo_id"][value="' + bouton.dataset.citer + '"]');
+                var texte = formulaire.querySelector('textarea');
+
+                if (choix) {
+                    choix.checked = true;
+                    choix.closest('details').open = true;
+                }
+
+                // Le focus fait défiler la page sans animation : rien à garder
+                // pour qui a demandé moins de mouvement.
+                texte.focus();
+            });
+        });
+    }
+
     window.ChancelMoodboard = { init: init };
 
     function demarrer() {
         init();
         initDepot();
+        initCitations();
     }
 
     if (document.readyState === 'loading') {

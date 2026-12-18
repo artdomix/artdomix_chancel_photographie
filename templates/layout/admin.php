@@ -20,6 +20,7 @@ $sections = [
     ],
     'Partage' => [
         'Moodboards' => 'Moodboards',
+        'Retours' => 'Retours des membres',
         'CategoriesMoodboards' => 'Catégories de moodboards',
         'Galeries' => 'Galeries client',
         'Instagram' => 'Instagram',
@@ -38,6 +39,7 @@ $sections = [
         'Typevideos' => 'Types de vidéo',
     ],
     'Séances' => [
+        'Candidatures' => 'Candidatures',
         'Modeles' => 'Modèles',
         'Shootings' => 'Shootings',
     ],

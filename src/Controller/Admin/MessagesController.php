@@ -3,18 +3,34 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Mailer\ContactMailer;
+use App\Service\Notification\Notifieur;
+use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
+use Cake\I18n\DateTime;
 
 /**
  * Messages reçus par le formulaire de contact.
  *
- * Consultation seule, plus les deux bascules « lu » et « traité » : rien ici ne
- * doit permettre de modifier le texte d'un message. Ce que le visiteur a écrit
+ * On les lit, on y répond, on les marque « lu » ou « traité » : rien ici ne doit
+ * permettre de modifier le texte d'un message. Ce que le visiteur a écrit
  * est une pièce, pas un contenu éditorial.
  */
 class MessagesController extends AppController
 {
+    /**
+     * @param \Cake\Event\EventInterface $event Événement de démarrage.
+     * @return void
+     */
+    public function beforeFilter(EventInterface $event): void
+    {
+        parent::beforeFilter($event);
+
+        // Déplier un message sur le tableau de bord le marque lu, par htmx.
+        $this->actionsJavascript(['marquerLu']);
+    }
+
     /**
      * @return void
      */
@@ -66,6 +82,77 @@ class MessagesController extends AppController
 
         $this->set(compact('message'));
         $this->set('title', $message->sujet ?: 'Message de ' . $message->nom);
+    }
+
+    /**
+     * @param string|null $id Identifiant du message.
+     * @return \Cake\Http\Response
+     */
+    public function marquerLu(?string $id = null): Response
+    {
+        $this->request->allowMethod('post');
+        $this->fetchTable('Messages')->updateAll(['lu' => true], ['id' => (int)$id]);
+
+        return $this->response->withStatus(204);
+    }
+
+    /**
+     * Envoie une réponse par courriel, et classe le message une fois partie.
+     *
+     * @param string|null $id Identifiant du message.
+     * @return \Cake\Http\Response|null
+     */
+    public function repondre(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $messages = $this->fetchTable('Messages');
+        /** @var \App\Model\Entity\Message|null $message */
+        $message = $messages->find()->where(['id' => (int)$id])->first();
+
+        if ($message === null) {
+            throw new NotFoundException();
+        }
+
+        // Retour d'où l'on vient : le tableau de bord ou la page du message.
+        $retour = $this->redirect($this->referer(['action' => 'voir', $message->id], true));
+        $recu = $this->request->getData('reponse');
+        $reponse = is_string($recu) ? trim($recu) : '';
+
+        if ($message->repondu_le !== null) {
+            $this->Flash->info(__('Vous avez déjà répondu à ce message.'));
+
+            return $retour;
+        }
+
+        if ($reponse === '') {
+            $this->Flash->error(__('La réponse est vide.'));
+
+            return $retour;
+        }
+
+        // Gardée avant l'envoi : si le courriel échoue, le texte n'est pas perdu.
+        $message->reponse = $reponse;
+        $messages->saveOrFail($message);
+
+        $notifieur = new Notifieur();
+        $parti = $notifieur->envoyer(fn() => (new ContactMailer())->send('reponse', [
+            $message, $reponse, $notifieur->adressePhotographe(),
+        ]), 'Réponse à ' . $message->email);
+
+        if (!$parti) {
+            $this->Flash->error(__('Le courriel n\'est pas parti. Votre texte est gardé, vous pourrez le renvoyer.'));
+
+            return $retour;
+        }
+
+        $message->repondu_le = new DateTime();
+        $message->lu = true;
+        $message->traite = true;
+        $messages->saveOrFail($message);
+        $this->Flash->success(__('Réponse envoyée à {0}.', $message->email));
+
+        return $retour;
     }
 
     /**

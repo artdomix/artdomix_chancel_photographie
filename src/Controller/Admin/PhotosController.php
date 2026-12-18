@@ -48,6 +48,13 @@ class PhotosController extends AppController
             $requete = $requete->find('recherche', terme: $recherche);
         }
 
+        $sansAlbum = $this->request->getQuery('filtre') === 'sans-album';
+
+        if ($sansAlbum) {
+            $requete->find('sansAlbum');
+        }
+
+        $this->set('sansAlbum', $sansAlbum);
         $this->set('photos', $this->paginate($requete, ['limit' => 60]));
         $this->set('recherche', $recherche);
         $this->set('destinations', $this->destinations());

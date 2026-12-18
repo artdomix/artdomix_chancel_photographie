@@ -6,6 +6,7 @@ namespace App\Command;
 use App\Model\Entity\CategorieMoodboard;
 use App\Model\Entity\Moodboard;
 use App\Model\Enum\ThemeMoodboard;
+use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
 use App\Service\Image\PhotoUploader;
 use App\Service\Import\LecteurInspiration;
@@ -281,6 +282,7 @@ class ImporterInspirationCommand extends Command
             $moodboard = $table->newEntity([
                 'titre' => $serie['titre'],
                 'slug' => $serie['slug'],
+                'type' => TypeMoodboard::Inspiration->value,
                 'theme' => ThemeMoodboard::MosaiqueFlip->value,
                 'visibilite' => Visibilite::Prive->value,
             ]);

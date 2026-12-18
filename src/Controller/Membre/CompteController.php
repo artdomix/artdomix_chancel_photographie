@@ -35,7 +35,7 @@ class CompteController extends AppController
             // laisserait passer tout ce qui est assignable en masse, dont
             // `actif`. Un membre n'a à changer que ses coordonnées.
             $users->patchEntity($moi, array_intersect_key($this->request->getData(), array_flip([
-                'prenom', 'nom', 'societe', 'telephone',
+                'prenom', 'nom', 'societe', 'telephone', 'alertes_courriel',
             ])));
 
             if ($users->save($moi)) {

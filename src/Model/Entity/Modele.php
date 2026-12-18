@@ -16,11 +16,18 @@ use Cake\ORM\Entity;
  * @property string|null $instagram
  * @property string|null $site
  * @property bool $actif
+ * @property int|null $user_id
+ * @property bool $page_publique
+ * @property string|null $proposition_description
+ * @property string|null $proposition_instagram
+ * @property string|null $proposition_site
+ * @property \Cake\I18n\DateTime|null $proposition_le
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime|null $modified
  *
  * @property \App\Model\Entity\Photo $photo
  * @property \App\Model\Entity\Shooting[] $shootings
+ * @property \App\Model\Entity\User|null $user
  */
 class Modele extends Entity
 {
@@ -41,11 +48,30 @@ class Modele extends Entity
         'instagram' => true,
         'site' => true,
         'actif' => true,
+        'user_id' => true,
+        'page_publique' => true,
         'created' => true,
         'modified' => true,
         'photo' => true,
         'shootings' => true,
     ];
+
+    /**
+     * Champs que le modèle peut proposer de modifier.
+     *
+     * @var list<string>
+     */
+    public const CHAMPS_PROPOSABLES = ['description', 'instagram', 'site'];
+
+    /**
+     * Le modèle a-t-il demandé des changements encore à valider ?
+     *
+     * @return bool
+     */
+    public function aUneProposition(): bool
+    {
+        return $this->proposition_le !== null;
+    }
 
     /**
      * Adresse du profil Instagram, que le champ contienne un nom (`@studio`,

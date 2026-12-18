@@ -7,6 +7,7 @@ use App\Mailer\UtilisateurMailer;
 use App\Model\Entity\User;
 use App\Model\Enum\Role;
 use App\Model\Table\UsersTable;
+use App\Service\Compte\LienConnexion;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
 use Cake\I18n\DateTime;
@@ -42,7 +43,7 @@ class UtilisateursController extends AppController
         parent::beforeFilter($event);
 
         $this->Users = $this->fetchTable('Users');
-        $this->autoriserPublic(['connexion', 'motDePasseOublie', 'reinitialiser']);
+        $this->autoriserPublic(['connexion', 'motDePasseOublie', 'reinitialiser', 'acces']);
     }
 
     /**
@@ -85,9 +86,43 @@ class UtilisateursController extends AppController
     {
         $this->Authorization->skipAuthorization();
         $this->Authentication->logout();
+        $this->request->getSession()->delete(LienConnexion::SESSION);
         $this->Flash->success(__('Vous êtes déconnecté.'));
 
         return $this->redirect(['action' => 'connexion']);
+    }
+
+    /**
+     * Connexion par le lien que le photographe a remis au membre.
+     *
+     * @param string|null $jeton Jeton du lien.
+     * @return \Cake\Http\Response|null
+     */
+    public function acces(?string $jeton = null): ?Response
+    {
+        // Le photographe qui essaie le lien perdrait sa propre session.
+        $actuel = $this->Authentication->getIdentity()?->getOriginalData();
+
+        if ($actuel instanceof User && $actuel->role === Role::Admin) {
+            $this->Flash->info(__('Ce lien est à transmettre au membre. Pour l\'essayer, ouvrez-le en navigation privée.'));
+
+            return $this->redirect($this->accueilSelonRole(Role::Admin));
+        }
+
+        $liens = new LienConnexion();
+        $compte = $liens->trouver((string)$jeton);
+
+        if ($compte === null) {
+            $this->Flash->error(__('Ce lien est invalide ou a expiré. Demandez-en un nouveau au photographe.'));
+
+            return $this->redirect(['action' => 'connexion']);
+        }
+
+        $this->Authentication->setIdentity($compte);
+        $liens->ouvrirSession($this->request->getSession(), $compte);
+        $this->Users->updateAll(['derniere_connexion' => new DateTime()], ['id' => $compte->id]);
+
+        return $this->redirect($this->accueilSelonRole($compte->role));
     }
 
     /**

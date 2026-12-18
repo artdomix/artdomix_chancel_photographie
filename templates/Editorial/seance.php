@@ -67,7 +67,13 @@ $details = array_filter([
                         </span>
                     <?php endif; ?>
                     <div>
-                        <p class="text-xl font-semibold tracking-[-0.02em]"><?= h($modele->nom) ?></p>
+                        <p class="text-xl font-semibold tracking-[-0.02em]">
+                            <?php if ($modele->page_publique) : ?>
+                                <a class="lien-menu" href="<?= $this->Url->build('/modeles/' . $modele->slug) ?>"><?= h($modele->nom) ?></a>
+                            <?php else : ?>
+                                <?= h($modele->nom) ?>
+                            <?php endif; ?>
+                        </p>
                         <p class="mt-1 flex flex-wrap gap-x-4 text-sm">
                             <?php if ($modele->lienInstagram() !== null) : ?>
                                 <a class="lien-menu" href="<?= h($modele->lienInstagram()) ?>" target="_blank" rel="noopener nofollow">Instagram</a>

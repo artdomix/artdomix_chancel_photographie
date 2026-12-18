@@ -2,6 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Moodboard $moodboard
+ * @var array<\App\Model\Enum\TypeMoodboard> $types
  * @var array<\App\Model\Enum\ThemeMoodboard> $themes
  * @var array<string, string> $visibilites
  * @var array $membres
@@ -16,6 +17,11 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
 <?= $this->Form->create($moodboard, ['class' => 'max-w-xl space-y-5']) ?>
     <?= $this->Form->control('titre', ['label' => $label, 'class' => $champ]) ?>
     <?= $this->Form->control('description', ['type' => 'textarea', 'rows' => 3, 'label' => $label, 'class' => $champ]) ?>
+    <?= $this->element('choix_decrits', [
+        'champ' => 'type',
+        'legende' => 'Type de moodboard',
+        'cas' => $types,
+    ]) ?>
     <?= $this->element('choix_decrits', [
         'champ' => 'theme',
         'legende' => "Thème d'animation",
@@ -40,6 +46,23 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
         'class' => $champ,
     ]) ?>
     <?= $this->Form->control('destinataire_id', ['type' => 'select', 'options' => $membres, 'empty' => '— Aucun —', 'label' => ['text' => 'Membre destinataire'] + $label, 'class' => $champ]) ?>
+    <?php if ($membres !== []) : ?>
+        <div>
+            <?= $this->Form->control('membres._ids', [
+                'type' => 'select',
+                'multiple' => 'checkbox',
+                'options' => $membres,
+                'label' => ['text' => 'Membres assignés'] + $label,
+                'templates' => [
+                    'checkboxWrapper' => '<div class="inline-flex items-center gap-2 text-sm">{{label}}</div>',
+                    'multicheckboxWrapper' => '<fieldset class="flex flex-wrap gap-x-5 gap-y-2">{{content}}</fieldset>',
+                ],
+            ]) ?>
+            <p class="mt-1 text-xs text-gris">
+                Ils modifient un moodboard de préparation ; ils consultent et commentent les autres.
+            </p>
+        </div>
+    <?php endif; ?>
 
     <div>
         <?= $this->Form->control('password', [

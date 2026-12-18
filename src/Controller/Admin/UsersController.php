@@ -3,13 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Mailer\UtilisateurMailer;
 use App\Model\Entity\User;
 use App\Model\Enum\Role;
+use App\Service\Compte\LienAcces;
+use App\Service\Compte\LienConnexion;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
-use Cake\I18n\DateTime;
-use Cake\Routing\Router;
 use Cake\Utility\Security;
 use Throwable;
 
@@ -32,11 +31,9 @@ use Throwable;
 class UsersController extends CrudController
 {
     /**
-     * Validité d'un lien d'accès envoyé depuis l'administration. Plus longue
-     * qu'une réinitialisation demandée par le titulaire (deux heures) : un
-     * client invité ne lit pas forcément ses courriels le jour même.
+     * Garde le lien de connexion entre sa création et son affichage.
      */
-    protected const JOURS_LIEN_ACCES = 7;
+    protected const SESSION_LIEN = 'Admin.lienConnexion';
 
     /**
      * Le compte en cours de création recevra un lien d'accès une fois
@@ -224,6 +221,9 @@ class UsersController extends CrudController
             ->where(['Moodboards.destinataire_id' => $compte->id])
             ->orderBy(['Moodboards.created' => 'DESC'])
             ->all());
+        $this->set('fiche', $this->fetchTable('Modeles')->find()
+            ->where(['Modeles.user_id' => $compte->id])
+            ->first());
         $this->set('nbFavoris', $this->fetchTable('GalerieFavoris')->find()
             ->where(['user_id' => $compte->id])->count());
         $this->set('nbRetours', $this->fetchTable('GalerieCommentaires')->find()
@@ -231,7 +231,56 @@ class UsersController extends CrudController
             + $this->fetchTable('MoodboardCommentaires')->find()->where(['user_id' => $compte->id])->count());
         $this->set('lienEnCours', $compte->token !== null && $compte->token_expire !== null
             && $compte->token_expire->isFuture());
+        $this->set('lienConnexionActif', $compte->lien_connexion_expire?->isFuture() ?? false);
+
+        // Montré une seule fois, juste après sa création : la base n'en garde que
+        // l'empreinte.
+        $cree = $this->request->getSession()->consume(self::SESSION_LIEN);
+        $this->set('lienConnexion', ($cree['compte'] ?? null) === $compte->id ? $cree['lien'] : null);
         $this->set('title', $compte->nom_complet ?: $compte->email);
+    }
+
+    /**
+     * Crée un lien de connexion sans mot de passe, à copier et à transmettre.
+     *
+     * @param string|null $id Identifiant du compte.
+     * @return \Cake\Http\Response|null
+     */
+    public function creerLienConnexion(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        /** @var \App\Model\Entity\User $compte */
+        $compte = $this->parId((string)$id);
+
+        if ($compte->role !== Role::Membre || !$compte->actif) {
+            $this->Flash->error(__('Ce lien est réservé aux membres dont le compte est actif.'));
+
+            return $this->redirect(['action' => 'voir', $compte->id]);
+        }
+
+        $this->request->getSession()->write(self::SESSION_LIEN, [
+            'compte' => $compte->id,
+            'lien' => (new LienConnexion())->creer($compte),
+        ]);
+
+        return $this->redirect(['action' => 'voir', $compte->id]);
+    }
+
+    /**
+     * @param string|null $id Identifiant du compte.
+     * @return \Cake\Http\Response|null
+     */
+    public function revoquerLienConnexion(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        /** @var \App\Model\Entity\User $compte */
+        $compte = $this->parId((string)$id);
+        (new LienConnexion())->revoquer($compte);
+        $this->Flash->success(__('Lien révoqué. Les sessions ouvertes avec lui sont fermées.'));
+
+        return $this->redirect(['action' => 'voir', $compte->id]);
     }
 
     /**
@@ -256,7 +305,7 @@ class UsersController extends CrudController
         }
 
         if ($this->envoyerAcces($compte)) {
-            $this->Flash->success(__('Lien envoyé à {0}, valable {1} jours.', $compte->email, self::JOURS_LIEN_ACCES));
+            $this->Flash->success(__('Lien envoyé à {0}, valable {1} jours.', $compte->email, LienAcces::JOURS));
         }
 
         return $this->redirect(['action' => 'voir', $compte->id]);
@@ -275,19 +324,11 @@ class UsersController extends CrudController
      */
     protected function envoyerAcces(User $compte): bool
     {
-        $compte->token = bin2hex(Security::randomBytes(32));
-        $compte->token_expire = (new DateTime())->addDays(self::JOURS_LIEN_ACCES);
-        $this->fetchTable('Users')->saveOrFail($compte);
-
-        $lien = Router::url([
-            'prefix' => false,
-            'controller' => 'Utilisateurs',
-            'action' => 'reinitialiser',
-            $compte->token,
-        ], true);
+        $acces = new LienAcces();
+        $lien = $acces->creer($compte);
 
         try {
-            (new UtilisateurMailer())->send('acces', [$compte, $lien, self::JOURS_LIEN_ACCES]);
+            $acces->envoyer($compte, $lien);
         } catch (Throwable $e) {
             $this->log(sprintf('Lien d\'accès non envoyé à %s : %s', $compte->email, $e->getMessage()), 'warning');
             $this->Flash->error(__(

@@ -999,3 +999,21 @@
         background-size: 100% 1px;
     }
 }
+
+/*
+ * Éditeur de texte du back-office (Summernote). Sa zone de saisie est
+ * transparente : sur le fond sombre de l'administration, son texte noir
+ * devenait illisible. Le sélecteur double la classe pour l'emporter sur la
+ * feuille de Summernote, quel que soit l'ordre de chargement.
+ */
+.note-editor.note-editor.note-frame,
+.note-editor.note-editor .note-editing-area .note-editable,
+.note-editor.note-editor .note-editing-area .note-codable {
+    background-color: #fff;
+    color: #111013;
+}
+
+.note-modal .note-modal-content {
+    background-color: #fff;
+    color: #111013;
+}

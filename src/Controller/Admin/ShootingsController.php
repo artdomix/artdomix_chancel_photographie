@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Service\Notification\Notifieur;
 use Cake\Datasource\EntityInterface;
 
 /**
@@ -12,11 +13,13 @@ class ShootingsController extends CrudController
 {
     protected string $modele = 'Shootings';
 
+    protected ?string $encart = 'admin/liste_seance';
+
     protected string $sectionTitre = 'Shootings';
 
     protected string $sectionSingulier = 'shooting';
 
-    protected array $contain = ['Modeles', 'Photos', 'Albums'];
+    protected array $contain = ['Modeles', 'Photos', 'Albums', 'ShootingTaches'];
 
     protected array $tri = ['Shootings.date_shooting' => 'DESC'];
 
@@ -59,8 +62,89 @@ class ShootingsController extends CrudController
                 'selecteurPhoto' => true,
             ],
             'date_shooting' => ['type' => 'date', 'empty' => true, 'label' => 'Date de la séance'],
-            'lieu' => [],
-            'actif' => ['label' => 'En ligne'],
+            'lieu' => ['aide' => 'Affiché sur le site, une fois la séance passée.'],
+            'actif' => [
+                'label' => 'En ligne',
+                'aide' => 'Une séance à venir n\'est jamais montrée au public, même en ligne.',
+            ],
+            'heure_rdv' => [
+                'type' => 'time',
+                'empty' => true,
+                'label' => 'Préparation — heure du rendez-vous',
+                'aide' => 'Cette partie n\'est visible que par le modèle, dans son espace.',
+            ],
+            'adresse_rdv' => ['label' => 'Préparation — adresse exacte'],
+            'tenue' => ['type' => 'textarea', 'rows' => 3, 'label' => 'Préparation — tenue'],
+            'maquillage' => ['type' => 'textarea', 'rows' => 3, 'label' => 'Préparation — maquillage et coiffure'],
+            'consignes' => ['type' => 'textarea', 'rows' => 4, 'label' => 'Préparation — autres consignes'],
+            'moodboard_id' => [
+                'type' => 'select',
+                'options' => $this->fetchTable('Moodboards')->find('list')
+                    ->orderBy(['Moodboards.titre' => 'ASC'])
+                    ->toArray(),
+                'empty' => '— Aucun moodboard —',
+                'label' => 'Préparation — moodboard',
+                'aide' => 'Le relier ici suffit à l\'ouvrir au modèle.',
+            ],
+            'liste_taches' => [
+                'type' => 'textarea',
+                'rows' => 6,
+                'value' => $this->request->getData('liste_taches') ?? implode("\n", array_map(
+                    static fn($tache): string => $tache->libelle,
+                    $entite->get('shooting_taches') ?? [],
+                )),
+                'label' => 'Préparation — liste à cocher',
+                'aide' => 'Un point par ligne. Les points déjà cochés par le modèle le restent.',
+            ],
+            'prevenir' => [
+                'type' => 'checkbox',
+                'label' => 'Prévenir le modèle en enregistrant',
+                'aide' => 'Il faut que sa fiche soit reliée à un compte membre.',
+            ],
         ];
+    }
+
+    /**
+     * @param \Cake\Datasource\EntityInterface $entite Séance enregistrée.
+     * @param array<string, mixed> $donnees Données du formulaire.
+     * @return void
+     */
+    protected function apresEnregistrement(EntityInterface $entite, array $donnees): void
+    {
+        if (isset($donnees['liste_taches'])) {
+            /** @var \App\Model\Table\ShootingTachesTable $taches */
+            $taches = $this->fetchTable('ShootingTaches');
+            $taches->synchroniser((int)$entite->get('id'), (string)$donnees['liste_taches']);
+        }
+
+        if (empty($donnees['prevenir'])) {
+            return;
+        }
+
+        // Relu en base : le modèle peut venir de changer dans ce formulaire.
+        $modele = $entite->get('modele_id')
+            ? $this->fetchTable('Modeles')->get($entite->get('modele_id'), contain: ['Users'])
+            : null;
+
+        if ($modele?->user === null) {
+            $this->Flash->warning(__('Personne n\'a été prévenu : le modèle n\'est pas relié à un compte membre.'));
+
+            return;
+        }
+
+        $date = $entite->get('date_shooting');
+        $envoi = (new Notifieur())->signaler(
+            $modele->user,
+            $date !== null
+                ? __('Votre séance du {0} est prête à préparer.', $date->format('d/m/Y'))
+                : __('Votre séance « {0} » est prête à préparer.', $entite->get('titre')),
+            '/membre/seances/voir/' . $entite->get('id'),
+        );
+
+        match ($envoi) {
+            true => $this->Flash->success(__('{0} a été prévenu par e-mail.', $modele->user->email)),
+            null => $this->Flash->info(__('Nouveauté ajoutée à son espace : les alertes par e-mail y sont coupées.')),
+            false => $this->Flash->error(__('Le courriel n\'est pas parti. La nouveauté est visible dans son espace.')),
+        };
     }
 }

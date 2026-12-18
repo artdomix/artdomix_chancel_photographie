@@ -24,6 +24,17 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
     <?= $this->Form->control('societe', ['label' => ['text' => 'Société'] + $label, 'class' => $champ]) ?>
     <?= $this->Form->control('telephone', ['label' => ['text' => 'Téléphone'] + $label, 'class' => $champ]) ?>
 
+    <div>
+        <?= $this->Form->control('alertes_courriel', [
+            'type' => 'checkbox',
+            'label' => ['text' => 'Me prévenir par e-mail des nouveautés', 'class' => 'text-sm'],
+        ]) ?>
+        <p class="mt-1 text-xs text-gris">
+            Un nouveau moodboard, une réponse à vos retours ou une séance à préparer.
+            Les nouveautés restent de toute façon affichées dans votre espace.
+        </p>
+    </div>
+
     <?= $this->Form->button('Enregistrer', [
         'class' => 'bg-corail px-6 py-2 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre',
     ]) ?>

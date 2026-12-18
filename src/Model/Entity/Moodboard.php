@@ -12,6 +12,7 @@ use Cake\ORM\Entity;
  * @property string $titre
  * @property string $slug
  * @property string|null $description
+ * @property \App\Model\Enum\TypeMoodboard $type
  * @property \App\Model\Enum\ThemeMoodboard $theme
  * @property \App\Model\Enum\Visibilite $visibilite
  * @property string $share_token
@@ -29,6 +30,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MoodboardCommentaire[] $moodboard_commentaires
  * @property \App\Model\Entity\Photo[] $photos
  * @property \App\Model\Entity\CategorieMoodboard[] $categories
+ * @property \App\Model\Entity\User[] $membres
  */
 class Moodboard extends Entity
 {
@@ -52,6 +54,7 @@ class Moodboard extends Entity
         'titre' => true,
         'slug' => true,
         'description' => true,
+        'type' => true,
         'theme' => true,
         'visibilite' => true,
         'share_token' => true,
@@ -73,5 +76,26 @@ class Moodboard extends Entity
         'moodboard_commentaires' => true,
         'photos' => true,
         'categories' => true,
+        'membres' => true,
     ];
+
+    /**
+     * Photo du moodboard portant cet identifiant.
+     *
+     * Passage obligé pour tout identifiant de photo reçu d'un formulaire : il
+     * ne doit pas désigner une photo que l'auteur de la requête ne voit pas.
+     *
+     * @param int $id Identifiant recherché.
+     * @return \App\Model\Entity\Photo|null
+     */
+    public function photo(int $id): ?Photo
+    {
+        foreach ($this->photos ?? [] as $photo) {
+            if ($photo->id === $id) {
+                return $photo;
+            }
+        }
+
+        return null;
+    }
 }
