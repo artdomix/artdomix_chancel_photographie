@@ -31,6 +31,8 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Photo[] $photos
  * @property \App\Model\Entity\CategorieMoodboard[] $categories
  * @property \App\Model\Entity\User[] $membres
+ * @property \App\Model\Entity\MoodboardVideo[] $moodboard_videos
+ * @property string $liens_videos Liens des vidéos, un par ligne (champ virtuel du formulaire).
  */
 class Moodboard extends Entity
 {
@@ -77,7 +79,25 @@ class Moodboard extends Entity
         'photos' => true,
         'categories' => true,
         'membres' => true,
+        // Champ virtuel : `MoodboardsTable` en tire les lignes de
+        // `moodboard_videos`, qui ne s'assignent pas directement.
+        'liens_videos' => true,
     ];
+
+    /**
+     * Liens des vidéos, un par ligne : la saisie en cours, ou à défaut les
+     * vidéos enregistrées.
+     *
+     * @param string|null $saisie Valeur reçue du formulaire.
+     * @return string
+     */
+    protected function _getLiensVideos(?string $saisie): string
+    {
+        return $saisie ?? implode("\n", array_map(
+            fn(MoodboardVideo $video): string => $video->lien(),
+            $this->moodboard_videos ?? [],
+        ));
+    }
 
     /**
      * Photo du moodboard portant cet identifiant.

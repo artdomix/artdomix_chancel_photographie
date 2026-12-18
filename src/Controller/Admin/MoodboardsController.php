@@ -141,6 +141,7 @@ class MoodboardsController extends AppController
                 ->contain([
                     'Categories',
                     'Membres',
+                    'MoodboardVideos',
                     'Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']),
                 ])
                 ->first();

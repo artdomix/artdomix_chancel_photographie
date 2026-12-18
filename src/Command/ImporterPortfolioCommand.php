@@ -21,6 +21,10 @@ use Laminas\Diactoros\UploadedFile;
  *
  *     bin/cake importer_portfolio                  # import
  *     bin/cake importer_portfolio --simulation     # ce qui serait fait
+ *     bin/cake importer_portfolio --album gt6 --parent gt5   # un sous-album
+ *
+ * Les sous-albums de l'ancien site ne figurent pas sur sa page `/portfolio` :
+ * ils se reprennent un par un, en nommant l'album d'ici qui les reçoit.
  *
  * Rejouable : une photo déjà rattachée à son album n'est pas retéléchargée, un
  * album existant (même slug) est complété et rangé dans sa rubrique, jamais
@@ -84,6 +88,12 @@ class ImporterPortfolioCommand extends Command
                 'help' => 'Adresse de l\'ancien site.',
                 'default' => 'https://chancel.art-domix.fr',
             ])
+            ->addOption('album', [
+                'help' => 'Slug d\'un seul album de l\'ancien site, à importer dans celui de --parent.',
+            ])
+            ->addOption('parent', [
+                'help' => 'Slug de l\'album d\'ici qui reçoit celui de --album. Il doit déjà exister.',
+            ])
             ->addOption('simulation', [
                 'boolean' => true,
                 'help' => 'Lit l\'ancien site et affiche ce qui serait importé, sans rien écrire.',
@@ -99,6 +109,10 @@ class ImporterPortfolioCommand extends Command
     {
         $source = rtrim((string)$args->getOption('source'), '/');
         $this->client = new Client(['timeout' => 60, 'redirect' => 2]);
+
+        if ($args->getOption('album') !== null || $args->getOption('parent') !== null) {
+            return $this->sousAlbum($source, $args, $io);
+        }
 
         $albums = $this->lecteur->albums($this->lire($source . '/portfolio'));
 
@@ -135,22 +149,7 @@ class ImporterPortfolioCommand extends Command
                 $parent = $rubriques[$album['rubrique']];
             }
 
-            $io->out('');
-            $io->out('<info>' . $album['nom'] . '</info>');
-
-            $ids = [];
-
-            foreach ($album['photos'] as $photo) {
-                $id = $this->photo($source, $photo['nom'], $photo['fichier'], $album['nom'], $album['slug'], $io);
-
-                if ($id !== null && !in_array($id, $ids, true)) {
-                    $ids[] = $id;
-                }
-            }
-
-            $couverture = $this->couverture($source, $album, $ids, $io);
-            $entite = $this->album($album, $parent, $couverture);
-            $this->rattacher($entite, $ids);
+            $couverture = $this->importerAlbum($source, $album, $parent, $io);
 
             // La rubrique prend pour couverture celle de son premier album.
             if ($parent !== null && $parent->cover_photo_id === null && $couverture !== null) {
@@ -159,6 +158,98 @@ class ImporterPortfolioCommand extends Command
             }
         }
 
+        return $this->conclure($io);
+    }
+
+    /**
+     * Importe un seul album, rangé dans un album existant.
+     *
+     * @param string $source Ancien site.
+     * @param \Cake\Console\Arguments $args Arguments.
+     * @param \Cake\Console\ConsoleIo $io Entrées/sorties.
+     * @return int
+     */
+    protected function sousAlbum(string $source, Arguments $args, ConsoleIo $io): int
+    {
+        $slug = trim((string)$args->getOption('album'));
+        $slugParent = mb_strtolower(trim((string)$args->getOption('parent')));
+
+        if ($slug === '' || $slugParent === '') {
+            $io->error('--album et --parent vont ensemble : lequel importer, et dans lequel le ranger.');
+
+            return static::CODE_ERROR;
+        }
+
+        $parent = $this->fetchTable('Albums')->find()->where(['Albums.slug' => $slugParent])->first();
+
+        // Pas de création à la volée : une faute de frappe ferait naître une
+        // rubrique fantôme à la racine du portfolio.
+        if (!$parent instanceof Album) {
+            $io->error(sprintf('Aucun album « %s » ici pour recevoir « %s ».', $slugParent, $slug));
+
+            return static::CODE_ERROR;
+        }
+
+        $page = $this->lire($source . '/albums/view/' . rawurlencode($slug));
+        $entete = $this->lecteur->entete($page);
+        $contenu = $this->lecteur->album($page);
+
+        if ($entete === null || $contenu['photos'] === []) {
+            $io->error(sprintf('Album « %s » introuvable ou vide sur %s.', $slug, $source));
+
+            return static::CODE_ERROR;
+        }
+
+        $album = ['slug' => $slug] + $entete + $contenu;
+        $io->out(sprintf('%s > %s : %d photo(s)', $parent->nom, $album['nom'], count($album['photos'])));
+
+        if ($args->getOption('simulation')) {
+            $io->info('Simulation : rien n\'a été écrit.');
+
+            return static::CODE_SUCCESS;
+        }
+
+        $this->importerAlbum($source, $album, $parent, $io);
+
+        return $this->conclure($io);
+    }
+
+    /**
+     * Importe les photos d'un album, puis l'album lui-même.
+     *
+     * @param string $source Ancien site.
+     * @param array<string, mixed> $album Album lu sur l'ancien site.
+     * @param \App\Model\Entity\Album|null $parent Album qui le reçoit.
+     * @param \Cake\Console\ConsoleIo $io Entrées/sorties.
+     * @return int|null Photo de couverture.
+     */
+    protected function importerAlbum(string $source, array $album, ?Album $parent, ConsoleIo $io): ?int
+    {
+        $io->out('');
+        $io->out('<info>' . $album['nom'] . '</info>');
+
+        $ids = [];
+
+        foreach ($album['photos'] as $photo) {
+            $id = $this->photo($source, $photo['nom'], $photo['fichier'], $album['nom'], $album['slug'], $io);
+
+            if ($id !== null && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        $couverture = $this->couverture($source, $album, $ids, $io);
+        $this->rattacher($this->album($album, $parent, $couverture), $ids);
+
+        return $couverture;
+    }
+
+    /**
+     * @param \Cake\Console\ConsoleIo $io Entrées/sorties.
+     * @return int Code de sortie : en erreur si une photo a manqué.
+     */
+    protected function conclure(ConsoleIo $io): int
+    {
         $io->out('');
         $io->success(sprintf(
             '%d photo(s) importée(s), %d reprise(s) de la photothèque, %d échec(s).',
@@ -275,6 +366,11 @@ class ImporterPortfolioCommand extends Command
 
                 return $this->vues[$identite['cle']] ?? ($ids[0] ?? null);
             }
+        }
+
+        // Album sans bandeau : sa première photo en tient lieu.
+        if ($album['couverture'] === '') {
+            return $ids[0] ?? null;
         }
 
         $titre = $album['nom'] . ' — couverture';

@@ -26,6 +26,7 @@ $courant = $this->getRequest()->getParam('controller');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= h($this->fetch('title') ?: 'Mon espace') ?> — Chancel Photographie</title>
+    <?= $this->Assets->icones() ?>
     <?= $this->Assets->base() ?>
     <?= $this->Assets->front() ?>
     <?= $this->fetch('script') ?>

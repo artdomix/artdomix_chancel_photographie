@@ -17,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= h($this->fetch('title') ?: 'Erreur') ?> — Chancel Photographie</title>
-    <?= $this->Html->meta('icon') ?>
+    <?= $this->Assets->icones() ?>
     <?= $this->Assets->site() ?>
     <?= $this->Assets->base() ?>
 

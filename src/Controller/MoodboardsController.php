@@ -168,6 +168,7 @@ class MoodboardsController extends AppController
                 // Les données de liaison (note, mise en avant) restent
                 // accessibles via `$photo->_joinData`.
                 'Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']),
+                'MoodboardVideos',
                 'MoodboardCommentaires' => fn($q) => $q
                     ->where(['MoodboardCommentaires.valide' => true])
                     ->orderBy(['MoodboardCommentaires.created' => 'ASC']),

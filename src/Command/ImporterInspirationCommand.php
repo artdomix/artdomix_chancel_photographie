@@ -5,11 +5,13 @@ namespace App\Command;
 
 use App\Model\Entity\CategorieMoodboard;
 use App\Model\Entity\Moodboard;
+use App\Model\Enum\Plateforme;
 use App\Model\Enum\ThemeMoodboard;
 use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
 use App\Service\Image\PhotoUploader;
 use App\Service\Import\LecteurInspiration;
+use App\Service\Video\LienVideo;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
@@ -25,6 +27,7 @@ use Laminas\Diactoros\UploadedFile;
  *     bin/cake importer_inspiration --simulation       # ce qui serait fait
  *     bin/cake importer_inspiration --serie rouge      # une seule série
  *     bin/cake importer_inspiration --limite 10        # 10 images par série
+ *     bin/cake importer_inspiration --textes           # descriptions et vidéos seules
  *
  * Ce sont des planches de référence, souvent faites d'images d'autres
  * photographes : les moodboards sont créés **privés**, et leurs photos
@@ -33,7 +36,8 @@ use Laminas\Diactoros\UploadedFile;
  *
  * Rejouable : une image déjà importée (même `photos.origine`) n'est pas
  * retéléchargée, un moodboard existant (même slug) est complété sans toucher à
- * son thème, sa visibilité ni son destinataire, réglés depuis l'admin.
+ * son thème, sa visibilité ni son destinataire, réglés depuis l'admin. Sa
+ * description et ses vidéos ne sont remplies que s'il n'en a pas.
  */
 class ImporterInspirationCommand extends Command
 {
@@ -42,6 +46,11 @@ class ImporterInspirationCommand extends Command
     protected Client $client;
 
     protected LecteurInspiration $lecteur;
+
+    /**
+     * Télécharger les vidéos hébergées par WordPress.
+     */
+    protected bool $avecFichiers = false;
 
     /**
      * @var array<string, int>
@@ -85,6 +94,14 @@ class ImporterInspirationCommand extends Command
                 'help' => "Nombre maximal d'images par série (0 : toutes).",
                 'default' => '0',
             ])
+            ->addOption('textes', [
+                'help' => 'Ne compléter que les descriptions et les vidéos des moodboards déjà importés.',
+                'boolean' => true,
+            ])
+            ->addOption('fichiers', [
+                'help' => 'Télécharger aussi les vidéos hébergées par WordPress (MP4), qui peuvent être lourdes.',
+                'boolean' => true,
+            ])
             ->addOption('simulation', [
                 'help' => 'Lire et compter sans rien écrire ni télécharger.',
                 'boolean' => true,
@@ -103,6 +120,7 @@ class ImporterInspirationCommand extends Command
         $filtre = (string)$args->getOption('serie');
         $simulation = (bool)$args->getOption('simulation');
 
+        $this->avecFichiers = (bool)$args->getOption('fichiers');
         $this->client = new Client([
             'timeout' => 120,
             'redirect' => 2,
@@ -118,10 +136,17 @@ class ImporterInspirationCommand extends Command
             return static::CODE_ERROR;
         }
 
-        $series = array_map(fn(array $element): array => $this->lecteur->serie($element), $elements);
+        $series = array_map(
+            fn(array $element): array => $this->lecteur->serie($element) + ['page' => (string)($element['link'] ?? '')],
+            $elements,
+        );
 
         if ($filtre !== '') {
             $series = array_values(array_filter($series, fn(array $serie): bool => $serie['slug'] === $filtre));
+        }
+
+        if ($args->getOption('textes')) {
+            return $this->completerTous($series, $simulation, $io);
         }
 
         $adresses = $this->adresses($api, $series);
@@ -179,6 +204,7 @@ class ImporterInspirationCommand extends Command
             }
 
             $this->rattacher($moodboard, $ids);
+            $this->completer($moodboard, $serie['page'], false, $io);
         }
 
         $io->out('');
@@ -190,6 +216,172 @@ class ImporterInspirationCommand extends Command
         ));
 
         return $this->bilan['echecs'] > 0 ? static::CODE_ERROR : static::CODE_SUCCESS;
+    }
+
+    /**
+     * Descriptions et vidéos des moodboards déjà importés, sans leurs images.
+     *
+     * @param list<array<string, mixed>> $series Séries lues.
+     * @param bool $simulation Ne rien écrire.
+     * @param \Cake\Console\ConsoleIo $io Entrées/sorties.
+     * @return int
+     */
+    protected function completerTous(array $series, bool $simulation, ConsoleIo $io): int
+    {
+        $descriptions = 0;
+        $videos = 0;
+
+        foreach ($series as $serie) {
+            /** @var \App\Model\Entity\Moodboard|null $moodboard */
+            $moodboard = $this->fetchTable('Moodboards')->find()->where(['slug' => $serie['slug']])->first();
+
+            if ($moodboard === null) {
+                $io->warning(sprintf('%s : aucun moodboard « %s » ici.', $serie['titre'], $serie['slug']));
+
+                continue;
+            }
+
+            $ajouts = $this->completer($moodboard, $serie['page'], $simulation, $io);
+            $descriptions += $ajouts['description'];
+            $videos += $ajouts['videos'];
+        }
+
+        $io->out('');
+        $io->success(sprintf(
+            '%d série(s) lue(s), %d description(s) et %d vidéo(s) %s, %d échec(s).',
+            count($series),
+            $descriptions,
+            $videos,
+            $simulation ? 'à ajouter' : 'ajoutée(s)',
+            $this->bilan['echecs'],
+        ));
+
+        return $this->bilan['echecs'] > 0 ? static::CODE_ERROR : static::CODE_SUCCESS;
+    }
+
+    /**
+     * Remplit la description et les vidéos d'un moodboard qui n'en a pas.
+     *
+     * Ce que le photographe a déjà saisi n'est jamais remplacé : la page source
+     * ne sert qu'au premier remplissage.
+     *
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @param string $adresse Page publique de la série.
+     * @param bool $simulation Ne rien écrire.
+     * @param \Cake\Console\ConsoleIo $io Entrées/sorties.
+     * @return array{description: int, videos: int}
+     */
+    protected function completer(Moodboard $moodboard, string $adresse, bool $simulation, ConsoleIo $io): array
+    {
+        $ajouts = ['description' => 0, 'videos' => 0];
+        $reponse = $this->client->get($adresse);
+
+        if (!$reponse->isOk()) {
+            $io->warning(sprintf('%s : page illisible (HTTP %d).', $moodboard->titre, $reponse->getStatusCode()));
+            $this->bilan['echecs']++;
+
+            return $ajouts;
+        }
+
+        $table = $this->fetchTable('Moodboards');
+        $page = $this->lecteur->page($reponse->getStringBody());
+        $donnees = [];
+
+        if ($page['description'] !== '' && trim((string)$moodboard->description) === '') {
+            $donnees['description'] = $page['description'];
+            $ajouts['description'] = 1;
+        }
+
+        $sansVideo = !$this->fetchTable('MoodboardVideos')->exists(['moodboard_id' => $moodboard->id]);
+
+        foreach ($page['fichiers'] as $fichier) {
+            if (!$sansVideo) {
+                continue;
+            }
+
+            if (!$this->avecFichiers || $simulation) {
+                $io->warning(sprintf('%s : fichier vidéo non repris, %s', $moodboard->titre, $fichier));
+
+                continue;
+            }
+
+            $chemin = $this->fichierVideo($fichier, $io);
+
+            if ($chemin !== null) {
+                $page['videos'][] = $chemin;
+            }
+        }
+
+        if ($page['videos'] !== [] && $sansVideo) {
+            $donnees['liens_videos'] = implode("\n", $page['videos']);
+            $ajouts['videos'] = count(LienVideo::lireListe($donnees['liens_videos'])['videos']);
+        }
+
+        if ($donnees === []) {
+            return $ajouts;
+        }
+
+        $io->out(sprintf(
+            '%-36s %s%s',
+            $moodboard->titre,
+            $ajouts['videos'] > 0 ? $ajouts['videos'] . ' vidéo(s) ' : '',
+            $ajouts['description'] ? 'description' : '',
+        ));
+
+        if (!$simulation) {
+            $table->saveOrFail($table->patchEntity($moodboard, $donnees));
+        }
+
+        return $ajouts;
+    }
+
+    /**
+     * Télécharge une vidéo dans le dossier des vidéos du site.
+     *
+     * @param string $adresse Fichier sur WordPress.
+     * @param \Cake\Console\ConsoleIo $io Entrées/sorties.
+     * @return string|null Chemin à associer au moodboard.
+     */
+    protected function fichierVideo(string $adresse, ConsoleIo $io): ?string
+    {
+        $nom = basename(rawurldecode((string)parse_url($adresse, PHP_URL_PATH)));
+        $lien = Plateforme::DOSSIER_FICHIERS . ltrim((string)preg_replace('/[^\w.-]+/', '-', $nom), '.');
+        $destination = WWW_ROOT . ltrim($lien, '/');
+
+        if (LienVideo::lire($lien) === null) {
+            $io->warning('  ' . $adresse . ' : format vidéo non pris en charge.');
+            $this->bilan['echecs']++;
+
+            return null;
+        }
+
+        if (is_file($destination)) {
+            return $lien;
+        }
+
+        $reponse = $this->client->get($adresse);
+        $contenu = $reponse->isOk() ? $reponse->getStringBody() : '';
+        $attendu = (int)$reponse->getHeaderLine('Content-Length');
+
+        // La signature, pas seulement le type annoncé : ce fichier sera servi
+        // par le site. La taille écarte un téléchargement interrompu.
+        $signature = substr($contenu, 4, 4) === 'ftyp' || str_starts_with($contenu, "\x1A\x45\xDF\xA3");
+
+        if (!$signature || ($attendu > 0 && strlen($contenu) !== $attendu)) {
+            $io->warning(sprintf('  %s : téléchargement impossible (HTTP %d).', $adresse, $reponse->getStatusCode()));
+            $this->bilan['echecs']++;
+
+            return null;
+        }
+
+        if (!is_dir(dirname($destination))) {
+            mkdir(dirname($destination), 0755, true);
+        }
+
+        file_put_contents($destination, $contenu);
+        $io->out(sprintf('  + %s (%.1f Mo)', basename($destination), strlen($contenu) / 1e6));
+
+        return $lien;
     }
 
     /**

@@ -99,6 +99,44 @@ class AssetsHelper extends Helper
     protected static ?string $theme = null;
 
     /**
+     * Icônes du site : onglet, écran haute densité et écran d'accueil d'un
+     * téléphone. `/favicon.ico`, que les navigateurs demandent d'office, porte
+     * la même image.
+     *
+     * @return string
+     */
+    public function icones(): string
+    {
+        return $this->icone('icon', 'site-32.png', ['sizes' => '32x32', 'type' => 'image/png'])
+            . $this->icone('icon', 'site-192.png', ['sizes' => '192x192', 'type' => 'image/png'])
+            . $this->icone('apple-touch-icon', 'site-180.png', ['sizes' => '180x180']);
+    }
+
+    /**
+     * Icône de l'administration, distincte de celle du site : on repère
+     * l'onglet de travail parmi ceux du site public.
+     *
+     * @return string
+     */
+    public function iconeAdmin(): string
+    {
+        return $this->icone('icon', 'admin.ico', ['type' => 'image/x-icon']);
+    }
+
+    /**
+     * @param string $relation Attribut `rel`.
+     * @param string $fichier Fichier de `webroot/img/icones/`.
+     * @param array<string, string> $attributs Autres attributs.
+     * @return string
+     */
+    protected function icone(string $relation, string $fichier, array $attributs): string
+    {
+        return (string)$this->Html->meta(
+            ['rel' => $relation, 'link' => '/img/icones/' . $fichier] + $attributs,
+        ) . "\n";
+    }
+
+    /**
      * Balises communes à toutes les pages : repli, polices, Tailwind et thème.
      *
      * @return string

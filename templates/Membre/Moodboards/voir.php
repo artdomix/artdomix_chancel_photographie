@@ -21,6 +21,7 @@
  */
 
 $moi = $this->getRequest()->getAttribute('identity')->getOriginalData();
+$videos = $moodboard->moodboard_videos;
 $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
 
 $this->append('script', $this->Assets->moodboard());
@@ -53,10 +54,31 @@ $this->append('script', $this->Assets->moodboard());
     <?php endif; ?>
 </div>
 <?php if ($moodboard->description) : ?>
-    <p class="mt-3 max-w-2xl text-gris"><?= h($moodboard->description) ?></p>
+    <p class="mt-3 max-w-2xl whitespace-pre-line break-words text-gris [&_a]:underline"><?= $this->Text->autoLinkUrls($moodboard->description, [
+        'target' => '_blank',
+        'rel' => 'noopener nofollow',
+    ]) ?></p>
 <?php endif; ?>
 
-<?php if (count($moodboard->photos) === 0) : ?>
+<?php if ($videos !== []) : ?>
+    <div class="mt-8 max-w-4xl">
+        <?= $this->element('moodboard_video_vedette', [
+            'video' => $videos[0],
+            'titre' => $moodboard->titre,
+        ]) ?>
+    </div>
+<?php endif; ?>
+
+<?php if (count($videos) > 1) : ?>
+    <?= $this->element('moodboard_autres_videos', [
+        'videos' => array_slice($videos, 1),
+        'classe' => 'mt-6',
+    ]) ?>
+<?php endif; ?>
+
+<?php if (count($moodboard->photos) === 0 && $videos !== []) : ?>
+    <?php // Des vidéos seules font déjà un moodboard : rien à signaler. ?>
+<?php elseif (count($moodboard->photos) === 0) : ?>
     <p class="py-20 text-center text-gris">Cette sélection est encore vide.</p>
 <?php else : ?>
     <?= $this->element('moodboard_scene', [

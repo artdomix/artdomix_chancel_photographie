@@ -3,10 +3,15 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Enum\Plateforme;
 use App\Model\Enum\ThemeMoodboard;
 use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
+use App\Service\Video\LienVideo;
+use ArrayObject;
 use Cake\Database\Type\EnumType;
+use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -18,6 +23,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Destinataires
  * @property \App\Model\Table\MoodboardCommentairesTable&\Cake\ORM\Association\HasMany $MoodboardCommentaires
+ * @property \App\Model\Table\MoodboardVideosTable&\Cake\ORM\Association\HasMany $MoodboardVideos
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsToMany $Photos
  * @property \App\Model\Table\CategoriesMoodboardsTable&\Cake\ORM\Association\BelongsToMany $Categories
  * @method \App\Model\Entity\Moodboard newEmptyEntity()
@@ -37,6 +43,11 @@ use Cake\Validation\Validator;
  */
 class MoodboardsTable extends Table
 {
+    /**
+     * Vidéos associées à un même moodboard.
+     */
+    public const MAX_VIDEOS = 12;
+
     /**
      * Initialize method
      *
@@ -78,6 +89,10 @@ class MoodboardsTable extends Table
         ]);
         $this->hasMany('MoodboardCommentaires', [
             'foreignKey' => 'moodboard_id',
+        ]);
+        $this->hasMany('MoodboardVideos', [
+            'foreignKey' => 'moodboard_id',
+            'sort' => ['MoodboardVideos.ordre' => 'ASC'],
         ]);
         $this->belongsToMany('Categories', [
             'className' => 'CategoriesMoodboards',
@@ -166,7 +181,85 @@ class MoodboardsTable extends Table
             ->integer('vues')
             ->notEmptyString('vues');
 
+        $validator
+            ->allowEmptyString('liens_videos')
+            ->add('liens_videos', 'lisibles', ['rule' => $this->verifierLiensVideos(...)]);
+
         return $validator;
+    }
+
+    /**
+     * Nomme le lien fautif : dans une liste collée, « lien invalide » ne dirait
+     * pas lequel reprendre.
+     *
+     * @param mixed $saisie Contenu du champ.
+     * @return string|true
+     */
+    protected function verifierLiensVideos(mixed $saisie): string|bool
+    {
+        if (!is_string($saisie)) {
+            return __('Saisissez un lien par ligne.');
+        }
+
+        $lecture = LienVideo::lireListe($saisie);
+
+        if ($lecture['illisibles'] !== []) {
+            return __('Ce lien n\'est pas une vidéo YouTube ou Vimeo : {0}', $lecture['illisibles'][0]);
+        }
+
+        foreach ($lecture['videos'] as $video) {
+            $fichier = WWW_ROOT . ltrim(Plateforme::DOSSIER_FICHIERS, '/') . $video->reference;
+
+            if ($video->plateforme === Plateforme::Fichier && !is_file($fichier)) {
+                return __('Ce fichier n\'est pas sur le site : {0}', $video->reference);
+            }
+        }
+
+        if (count($lecture['videos']) > self::MAX_VIDEOS) {
+            return __('Un moodboard réunit {0} vidéos au plus.', self::MAX_VIDEOS);
+        }
+
+        return true;
+    }
+
+    /**
+     * Remplace les vidéos quand le champ des liens a changé.
+     *
+     * Ici plutôt que dans les contrôleurs : l'administration et l'espace membre
+     * enregistrent par deux chemins différents. Le tout est dans la transaction
+     * de l'enregistrement.
+     *
+     * @param \Cake\Event\EventInterface $event Événement.
+     * @param \Cake\Datasource\EntityInterface $entity Moodboard enregistré.
+     * @param \ArrayObject<string, mixed> $options Options.
+     * @return void
+     */
+    public function afterSave(EventInterface $event, EntityInterface $entity, ArrayObject $options): void
+    {
+        if (!$entity->isDirty('liens_videos')) {
+            return;
+        }
+
+        $lignes = [];
+
+        foreach (LienVideo::lireListe((string)$entity->get('liens_videos'))['videos'] as $ordre => $video) {
+            $ligne = $this->MoodboardVideos->newEmptyEntity();
+            $ligne->patch([
+                'moodboard_id' => $entity->get('id'),
+                'plateforme' => $video->plateforme,
+                'video_ref' => $video->reference,
+                'cle' => $video->cle,
+                'ordre' => $ordre,
+            ], ['guard' => false]);
+            $lignes[] = $ligne;
+        }
+
+        $this->MoodboardVideos->deleteAll(['moodboard_id' => $entity->get('id')]);
+        $this->MoodboardVideos->saveManyOrFail($lignes);
+
+        // La saisie a été lue : le champ montre désormais ce qui est enregistré.
+        $entity->set('moodboard_videos', $lignes);
+        $entity->unset('liens_videos');
     }
 
     /**

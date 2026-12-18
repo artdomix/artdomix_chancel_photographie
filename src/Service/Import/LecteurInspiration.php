@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 namespace App\Service\Import;
 
+use App\Service\Video\LienVideo;
+use DOMDocument;
+use DOMElement;
+use DOMNode;
+use DOMXPath;
+
 /**
  * Lit le portfolio d'Inspiration (WordPress, thème Ohio) tel que le renvoie
  * son API REST.
@@ -162,6 +168,97 @@ class LecteurInspiration
         }
 
         return array_values($images);
+    }
+
+    /**
+     * Description et vidéos d'une série, lues sur sa page publique : l'API ne
+     * renvoie ni le texte de présentation, ni la vidéo d'en-tête.
+     *
+     * Les vidéos suivent l'ordre de la page, où celle de l'en-tête vient en
+     * premier. Seuls YouTube et Vimeo sont lus ; les fichiers hébergés par
+     * WordPress sont rendus à part, pour être signalés.
+     *
+     * @param string $html Page de la série.
+     * @return array{description: string, videos: list<string>, fichiers: list<string>}
+     */
+    public function page(string $html): array
+    {
+        $document = new DOMDocument();
+        $precedent = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($precedent);
+
+        $xpath = new DOMXPath($document);
+        $blocs = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " project-details ")]');
+        $bloc = $blocs ? $blocs->item(0) : null;
+        $videos = [];
+        $fichiers = [];
+
+        foreach ($xpath->query('//iframe/@src | //video/@src | //video/source/@src | //@data-video') ?: [] as $source) {
+            // Un lien de la source a été saisi avec deux « ? » : le second
+            // rendait l'identifiant de la vidéo illisible.
+            $lien = (string)preg_replace('/(\?[^?]*)\?/', '$1&', trim((string)$source->nodeValue));
+
+            if (LienVideo::lire($lien) !== null) {
+                $videos[] = $lien;
+            } elseif (preg_match('/\.(mp4|webm|mov)(\?|$)/i', $lien) === 1) {
+                $fichiers[] = $lien;
+            }
+        }
+
+        return [
+            'description' => $bloc === null ? '' : $this->lignes($bloc),
+            'videos' => array_values(array_unique($videos)),
+            'fichiers' => array_values(array_unique($fichiers)),
+        ];
+    }
+
+    /**
+     * Texte d'un bloc, une ligne par paragraphe, sans ligne vide.
+     *
+     * Un lien dont le texte n'est pas l'adresse la reçoit à sa suite : en texte
+     * simple, « Flickr » ne mènerait plus nulle part.
+     *
+     * @param \DOMNode $bloc Bloc à lire.
+     * @return string
+     */
+    protected function lignes(DOMNode $bloc): string
+    {
+        $texte = '';
+
+        $lire = function (DOMNode $noeud) use (&$lire, &$texte): void {
+            foreach ($noeud->childNodes as $enfant) {
+                if (!$enfant instanceof DOMElement) {
+                    $texte .= $enfant->nodeType === XML_TEXT_NODE
+                        ? (string)preg_replace('/\s+/u', ' ', (string)$enfant->nodeValue)
+                        : '';
+
+                    continue;
+                }
+
+                if (in_array($enfant->tagName, ['script', 'style', 'iframe', 'noscript'], true)) {
+                    continue;
+                }
+
+                $lire($enfant);
+                $adresse = $enfant->getAttribute('href');
+
+                if (preg_match('#^https?://#i', $adresse) === 1 && !str_contains($enfant->textContent, '://')) {
+                    $texte .= ' : ' . $adresse;
+                }
+
+                if (in_array($enfant->tagName, ['p', 'br', 'div', 'li', 'h2', 'h3', 'h4'], true)) {
+                    $texte .= "\n";
+                }
+            }
+        };
+        $lire($bloc);
+
+        return implode("\n", array_filter(
+            array_map(fn(string $ligne): string => $this->texte($ligne), explode("\n", $texte)),
+            fn(string $ligne): bool => $ligne !== '',
+        ));
     }
 
     /**

@@ -32,6 +32,7 @@ $retour = $moodboard->isNew()
         'label' => ['text' => 'Description (facultatif)'] + $label,
         'class' => $champ,
     ]) ?>
+    <?= $this->element('champ_videos_moodboard') ?>
     <?php if ($peutAdministrer) : ?>
         <?= $this->element('choix_decrits', [
             'champ' => 'type',

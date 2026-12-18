@@ -12,20 +12,53 @@
 
 $photos = $moodboard->photos;
 $nombre = count($photos);
+$videos = $moodboard->moodboard_videos;
+
+$compteurs = array_filter([
+    $nombre > 0 ? ($nombre === 1 ? '1 photo' : $nombre . ' photos') : '',
+    $videos !== [] ? (count($videos) === 1 ? '1 vidéo' : count($videos) . ' vidéos') : '',
+]);
+$entete = [
+    'surtitre' => 'Sélection privée',
+    'titre' => $moodboard->titre,
+    'chapo' => $moodboard->description ?: null,
+    'chapoLibre' => true,
+    'suite' => $compteurs === [] ? '' : '<p class="mt-8 flex gap-2">' . implode('', array_map(
+        fn(string $compteur): string => '<span class="puce">' . h($compteur) . '</span>',
+        $compteurs,
+    )) . '</p>',
+];
 
 // Les thèmes d'animation ne sont chargés que sur cette page.
 $this->append('script', $this->Assets->moodboard());
 ?>
-<?= $this->element('entete_page', [
-    'surtitre' => 'Sélection privée',
-    'titre' => $moodboard->titre,
-    'chapo' => $moodboard->description ?: null,
-    'suite' => $nombre > 0
-        ? '<p class="mt-8"><span class="puce">' . h($nombre === 1 ? '1 photo' : $nombre . ' photos') . '</span></p>'
-        : '',
-]) ?>
+<?php if ($videos === []) : ?>
+    <?= $this->element('entete_page', $entete) ?>
+<?php else : ?>
+    <?php // Écran partagé : le texte à gauche, la vidéo jusqu'au bord droit. Sur mobile, elle ouvre la page. ?>
+    <section class="mb-12 grid items-start md:mb-16 lg:grid-cols-2">
+        <div class="lg:order-last">
+            <?= $this->element('moodboard_video_vedette', [
+                'video' => $videos[0],
+                'titre' => $moodboard->titre,
+            ]) ?>
+        </div>
+        <?= $this->element('entete_page', $entete + [
+            'classe' => 'min-w-0 break-words px-[clamp(1.25rem,4.5vw,4rem)] pt-10 lg:pt-16',
+        ]) ?>
+    </section>
+<?php endif; ?>
 
-<?php if ($nombre === 0) : ?>
+<?php if (count($videos) > 1) : ?>
+    <?= $this->element('moodboard_autres_videos', [
+        'videos' => array_slice($videos, 1),
+        'classe' => 'conteneur mb-12 md:mb-16',
+    ]) ?>
+<?php endif; ?>
+
+<?php if ($nombre === 0 && $videos !== []) : ?>
+    <?php // Des vidéos seules font déjà un moodboard : rien à signaler. ?>
+<?php elseif ($nombre === 0) : ?>
     <div class="conteneur">
         <p class="rounded-[var(--radius-carte)] bg-fond-doux py-16 text-center text-encre-douce">
             Cette sélection est encore vide.

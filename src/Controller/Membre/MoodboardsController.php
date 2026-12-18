@@ -182,7 +182,7 @@ class MoodboardsController extends AppController
     {
         return array_intersect_key(
             $this->request->getData(),
-            array_flip(array_merge(['titre', 'description', 'theme'], $avecType ? ['type'] : [])),
+            array_flip(array_merge(['titre', 'description', 'theme', 'liens_videos'], $avecType ? ['type'] : [])),
         );
     }
 
@@ -647,6 +647,7 @@ class MoodboardsController extends AppController
                 'Users',
                 'Destinataires',
                 'Membres',
+                'MoodboardVideos',
                 'MoodboardCommentaires' => fn($q) => $q
                     ->where(['MoodboardCommentaires.valide' => true])
                     ->orderBy(['MoodboardCommentaires.created' => 'ASC']),

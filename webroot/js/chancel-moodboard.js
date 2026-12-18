@@ -1071,12 +1071,51 @@
         });
     }
 
+    /**
+     * Première vidéo du moodboard : elle démarre seule, sans le son, sauf pour
+     * qui a demandé moins d'animations — le lecteur l'attend alors à l'arrêt.
+     */
+    function initVideoVedette() {
+        var bloc = document.querySelector('[data-video-vedette]');
+
+        if (!bloc) {
+            return;
+        }
+
+        var calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var fichier = bloc.hasAttribute('data-fichier');
+        var lecteur = document.createElement(fichier ? 'video' : 'iframe');
+
+        lecteur.className = 'absolute inset-0 h-full w-full';
+        lecteur.title = bloc.dataset.titre;
+
+        if (fichier) {
+            lecteur.controls = true;
+            lecteur.playsInline = true;
+            lecteur.muted = true;
+            lecteur.autoplay = !calme;
+            lecteur.preload = 'metadata';
+            lecteur.src = bloc.dataset.srcArret;
+            bloc.appendChild(lecteur);
+
+            return;
+        }
+
+        lecteur.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+        lecteur.setAttribute('allowfullscreen', '');
+        // YouTube refuse de lire une vidéo s'il ne sait pas d'où on l'appelle.
+        lecteur.referrerPolicy = 'strict-origin-when-cross-origin';
+        lecteur.src = calme ? bloc.dataset.srcArret : bloc.dataset.srcAuto;
+        bloc.appendChild(lecteur);
+    }
+
     window.ChancelMoodboard = { init: init };
 
     function demarrer() {
         init();
         initDepot();
         initCitations();
+        initVideoVedette();
     }
 
     if (document.readyState === 'loading') {

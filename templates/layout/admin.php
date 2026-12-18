@@ -62,6 +62,7 @@ $lienActif = 'block border-l-2 border-corail bg-white/5 px-4 py-1.5 text-sm text
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= h($this->fetch('title') ?: 'Administration') ?> — Chancel</title>
+    <?= $this->Assets->iconeAdmin() ?>
     <?= $this->Assets->base() ?>
     <?= $this->Assets->admin() ?>
     <?= $this->fetch('script') ?>

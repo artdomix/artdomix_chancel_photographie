@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Service\Import;
 
 use App\Service\Import\LecteurInspiration;
+use App\Service\Video\LienVideo;
 use Cake\TestSuite\TestCase;
 
 /**
@@ -108,5 +109,33 @@ class LecteurInspirationTest extends TestCase
     public function testConvertitUnTitreLatin1(): void
     {
         $this->assertSame('Drapé', $this->lecteur->texte("Drap\xE9"));
+    }
+
+    /**
+     * @return void
+     */
+    public function testLaPageDonneDescriptionEtVideos(): void
+    {
+        $page = $this->lecteur->page(<<<'HTML'
+<html><body>
+<div class="video-button" data-video="https://www.youtube.com/embed/QXj4geDDuak?&amp;controls=1&amp;mute=1"></div>
+<div class="project-details"><p>De l&rsquo;eau et
+ une toile</p><p>&nbsp;</p><p><a href="https://exemple.test/a">https://exemple.test/a</a></p>
+<p>Voir <a href="https://exemple.test/b">Flickr</a><iframe src="https://www.youtube.com/embed/NSvq8FaU7vA?list=PL7"></iframe></p></div>
+<div data-video="https://www.youtube.com/watch?v=OTQ3xMYe2gE?controls=1&amp;start=0"></div>
+<div data-video="https://exemple.test/wp-content/uploads/film.mp4?controls=1"></div>
+<iframe src="https://exemple.test/carte"></iframe>
+</body></html>
+HTML);
+
+        $this->assertSame(
+            "De l’eau et une toile\nhttps://exemple.test/a\nVoir Flickr : https://exemple.test/b",
+            $page['description'],
+        );
+        $this->assertSame(
+            ['QXj4geDDuak', 'NSvq8FaU7vA', 'OTQ3xMYe2gE'],
+            array_map(fn(string $lien): ?string => LienVideo::lire($lien)?->reference, $page['videos']),
+        );
+        $this->assertSame(['https://exemple.test/wp-content/uploads/film.mp4?controls=1'], $page['fichiers']);
     }
 }

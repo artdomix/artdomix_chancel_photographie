@@ -29,7 +29,7 @@ $flash = $this->Flash->render();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($titre) ?></title>
     <meta name="description" content="<?= h($description) ?>">
-    <?= $this->Html->meta('icon') ?>
+    <?= $this->Assets->icones() ?>
     <link rel="alternate" type="application/rss+xml" title="Journal — Chancel Photographie"
           href="<?= $this->Url->build('/rss') ?>">
     <?php // Canonique : evite que /portfolio/japon et /portfolio/voyage/japon soient vus comme deux pages distinctes. ?>

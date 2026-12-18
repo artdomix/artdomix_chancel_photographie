@@ -16,6 +16,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title><?= h($this->fetch('title') ?: 'Connexion') ?> — Chancel Photographie</title>
     <?= $this->Html->meta('csrfToken', $this->request->getAttribute('csrfToken')) ?>
+    <?= $this->Assets->icones() ?>
     <?= $this->Assets->site() ?>
     <?= $this->Assets->base() ?>
     <?= $this->Assets->front() ?>

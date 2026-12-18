@@ -9,6 +9,7 @@
  * @var string $titre
  * @var string|null $surtitre
  * @var string|null $chapo
+ * @var bool|null $chapoLibre Chapô saisi librement : retours à la ligne gardés, adresses cliquables.
  * @var list<array{nom: string, url: string}>|null $fil
  * @var string|null $suite Contenu HTML ajouté sous le chapô (boutons, compteurs…).
  * @var string|null $classe Classes de l'en-tête, pour le poser ailleurs que
@@ -47,7 +48,14 @@ $classe = $classe ?? 'conteneur pb-12 pt-10 md:pb-16 md:pt-16';
     <h1 class="titre-page max-w-6xl" data-anim="mots"><?= h($titre) ?></h1>
 
     <?php if ($chapo) : ?>
-        <p class="chapo mt-8 max-w-2xl" data-anim><?= h($chapo) ?></p>
+        <?php if ($chapoLibre ?? false) : ?>
+            <p class="chapo mt-8 max-w-2xl whitespace-pre-line break-words [&_a]:underline" data-anim><?= $this->Text->autoLinkUrls($chapo, [
+                'target' => '_blank',
+                'rel' => 'noopener nofollow',
+            ]) ?></p>
+        <?php else : ?>
+            <p class="chapo mt-8 max-w-2xl" data-anim><?= h($chapo) ?></p>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?= $suite ?>

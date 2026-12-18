@@ -99,6 +99,36 @@ class LecteurAncienSite
     }
 
     /**
+     * Nom et couverture d'un album, lus sur sa propre page.
+     *
+     * Les sous-albums de l'ancien site (GT6 dans Gran turismo) n'apparaissent
+     * pas sur `/portfolio`, d'où viennent d'habitude ces deux informations. Ici,
+     * la couverture est la grande image du bandeau, et le nom son titre.
+     *
+     * @param string $html Page de l'album.
+     * @return array{nom: string, couverture: string}|null
+     */
+    public function entete(string $html): ?array
+    {
+        $xpath = $this->xpath($html);
+        $titres = $xpath->query('//h1[contains(concat(" ", @class, " "), " title ")]');
+        $titre = $titres ? $titres->item(0) : null;
+        $nom = $titre === null ? '' : $this->texte($titre);
+
+        if ($nom === '') {
+            return null;
+        }
+
+        $bandeaux = $xpath->query('//*[starts-with(@data-background, "/img/photos/")]');
+        $bandeau = $bandeaux ? $bandeaux->item(0) : null;
+
+        return [
+            'nom' => $nom,
+            'couverture' => $bandeau instanceof DOMElement ? basename($bandeau->getAttribute('data-background')) : '',
+        ];
+    }
+
+    /**
      * Titre à donner à une photo importée, et clé qui repère ses doublons.
      *
      * L'ancien site a recopié des photos d'un album à l'autre sous un autre

@@ -105,4 +105,30 @@ HTML;
         $this->assertSame('Badminton 03', $badminton['titre']);
         $this->assertNotSame($badminton['cle'], $portrait['cle']);
     }
+
+    /**
+     * Un sous-album n'est pas sur la page du portfolio : son nom et sa
+     * couverture se lisent sur sa propre page, sans confondre son titre avec
+     * celui du site ni sa couverture avec celle de l'album suivant.
+     *
+     * @return void
+     */
+    public function testLEnteteDonneLeNomEtLaCouverture(): void
+    {
+        $html = <<<'HTML'
+<html><body>
+<h1 class="brand brand_"><a href="/">Chancel</a></h1>
+<div class="fullwidth" data-background="/img/photos/2/bandeau.jpeg"><h1 class="title">Automobile - Détails</h1></div>
+<div style="background-image: url('/img/photos/2/suivant.jpeg')"><h3 class="title">Album suivant</h3></div>
+</body></html>
+HTML;
+
+        $lecteur = new LecteurAncienSite();
+
+        $this->assertSame(
+            ['nom' => 'Automobile - Détails', 'couverture' => 'bandeau.jpeg'],
+            $lecteur->entete($html),
+        );
+        $this->assertNull($lecteur->entete('<html><body><h1>Not Found</h1></body></html>'));
+    }
 }

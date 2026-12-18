@@ -21,7 +21,7 @@ $flash = $this->Flash->render();
     <?php // Un lien de partage n'a rien à faire dans un moteur de recherche. ?>
     <meta name="robots" content="noindex, nofollow, noarchive">
     <title><?= h($this->fetch('title') ?: 'Sélection') ?> — Chancel Photographie</title>
-    <?= $this->Html->meta('icon') ?>
+    <?= $this->Assets->icones() ?>
     <?= $this->Assets->site() ?>
     <?= $this->Assets->base() ?>
     <?= $this->Assets->front() ?>

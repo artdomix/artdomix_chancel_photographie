@@ -340,4 +340,21 @@ class BackOfficeTest extends TestCase
             $this->assertRedirectContains('/connexion', sprintf('%s devrait exiger une connexion.', $url));
         }
     }
+
+    /**
+     * L'administration et le site ont chacun leur icône d'onglet.
+     *
+     * @return void
+     */
+    public function testChaquePartieASonIcone(): void
+    {
+        $this->get('/');
+        $this->assertResponseContains('/img/icones/site-32.png');
+        $this->assertResponseNotContains('admin.ico');
+
+        $this->connecter($this->idAdmin);
+        $this->get('/admin');
+        $this->assertResponseContains('/img/icones/admin.ico');
+        $this->assertResponseNotContains('site-32.png');
+    }
 }

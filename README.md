@@ -209,6 +209,14 @@ import qu'un envoi depuis l'administration. La commande est rejouable : une
 photo déjà rangée n'est pas retéléchargée, un album existant est complété sans
 être renommé.
 
+Les sous-albums de l'ancien site (GT6 dans Gran turismo) ne figurent pas sur sa
+page portfolio. Ils se reprennent un par un, avec le slug de l'album d'ici qui
+les reçoit, et qui doit déjà exister :
+
+```bash
+bin/cake importer_portfolio --album gt6 --parent gt5
+```
+
 ⚠️ Elle lit l'ancien site **en ligne** : à lancer avant que le nouveau site ne
 le remplace sur le même domaine, ou avec `--source` vers une copie de l'ancien
 site. Compter environ 300 Mo de téléchargement et plusieurs dizaines de
@@ -222,7 +230,13 @@ bin/cake importer_inspiration --simulation     # séries, catégories, images
 bin/cake importer_inspiration --serie rouge    # une seule série
 bin/cake importer_inspiration --limite 10      # 10 images par série au plus
 bin/cake importer_inspiration
+bin/cake importer_inspiration --textes         # descriptions et vidéos seules
 ```
+
+`--textes` complète les moodboards déjà importés avec la description et les
+vidéos YouTube ou Vimeo de leur page, sans toucher aux images. Ce qui est déjà
+rempli ici n'est jamais remplacé. Les vidéos hébergées par WordPress (MP4) sont
+signalées ; `--textes --fichiers` les télécharge dans `webroot/media/videos/`.
 
 Chaque série devient un moodboard **privé**, chaque catégorie une catégorie de
 moodboards (Administration → Catégories de moodboards, qui sert aussi de filtre
@@ -350,6 +364,21 @@ animée, mur en parallaxe, carrousel épinglé, grille cinétique, et quatre rep
 d'Ohio — diaporama plein écran, écran partagé, cartes en relief, bandeaux
 défilants. Chacun reste lisible sans JavaScript et se fige pour qui a demandé
 moins d'animations.
+
+### Vidéos d'un moodboard
+
+Le champ « Vidéos » du formulaire, dans l'administration comme dans `/membre`,
+reçoit un lien **YouTube** ou **Vimeo** par ligne (12 au plus), y compris les Shorts,
+les liens de partage et les vidéos Vimeo non répertoriées. Une vidéo déposée par
+FTP dans `webroot/media/videos/` s'ajoute par son chemin : `/media/videos/film.mp4`.
+
+- La **première** ouvre le moodboard en grand, à côté du titre. Elle démarre seule
+  et sans le son, ou reste à l'arrêt pour qui a demandé moins d'animations.
+- Les suivantes sont des vignettes au-dessus des photos, lues dans une fenêtre.
+- Changer l'ordre des lignes change la vidéo mise en valeur.
+
+Seuls la plateforme et l'identifiant sont gardés (table `moodboard_videos`). Ces
+vidéos n'apparaissent ni dans `/videos`, ni sur l'accueil.
 
 ### Photos envoyées par le destinataire
 
