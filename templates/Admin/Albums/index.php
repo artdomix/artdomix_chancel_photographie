@@ -42,6 +42,18 @@ $brancher = function (iterable $noeuds, int $profondeur = 0) use (&$brancher): s
         $html .= $this->Form->postLink('↓', ['action' => 'deplacer', $album->id, 'bas'], [
             'class' => 'text-gris hover:text-corail', 'escapeTitle' => false, 'title' => 'Descendre',
         ]);
+
+        // Privé ou hors ligne, l'album n'a pas de page publique : le lien
+        // mènerait à une erreur 404.
+        if ($album->actif && $album->visibilite === VisibiliteAlbum::Public) {
+            $html .= $this->Html->link('Voir', '/portfolio/' . $album->slug, [
+                'class' => 'lien-souligne',
+                'target' => '_blank',
+                'rel' => 'noopener',
+                'aria-label' => 'Voir ' . $album->nom . ' sur le site (nouvel onglet)',
+            ]);
+        }
+
         $html .= $this->Html->link('Modifier', ['action' => 'modifier', $album->id], ['class' => 'lien-souligne']);
         $html .= $this->Form->postLink('Supprimer', ['action' => 'supprimer', $album->id], [
             'class' => 'text-gris hover:text-red-400',

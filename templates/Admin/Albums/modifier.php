@@ -14,9 +14,23 @@ use App\Model\Enum\VisibiliteAlbum;
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail';
 ?>
-<h1 class="mb-8 text-2xl">
-    <?= $album->isNew() ? 'Nouvel album' : 'Modifier « ' . h($album->nom) . ' »' ?>
-</h1>
+<div class="mb-8 flex max-w-xl items-start justify-between gap-6">
+    <h1 class="text-2xl">
+        <?= $album->isNew() ? 'Nouvel album' : 'Modifier « ' . h($album->nom) . ' »' ?>
+    </h1>
+    <?php
+    // L'état enregistré, pas la saisie : après un enregistrement refusé, la
+    // page publique est encore l'ancienne.
+    ?>
+    <?php if ($album->isNew()) : ?>
+        <?php // Rien à voir avant le premier enregistrement. ?>
+    <?php elseif ($album->getOriginal('actif') && $album->getOriginal('visibilite') === VisibiliteAlbum::Public) : ?>
+        <a class="lien-souligne shrink-0 text-sm" target="_blank" rel="noopener"
+           href="<?= $this->Url->build('/portfolio/' . $album->getOriginal('slug')) ?>">Voir l'album</a>
+    <?php else : ?>
+        <span class="shrink-0 text-sm text-gris">Pas visible sur le site</span>
+    <?php endif; ?>
+</div>
 
 <?= $this->Form->create($album, ['class' => 'max-w-xl space-y-5']) ?>
     <?= $this->Form->control('nom', ['label' => ['class' => 'mb-2 block text-sm text-gris'], 'class' => $champ]) ?>
