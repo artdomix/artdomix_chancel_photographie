@@ -3,11 +3,15 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller\Admin;
 
+use App\Application;
 use App\Model\Enum\Role;
+use App\Service\Image\PhotoUploader;
+use Cake\Core\Container;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
 use Cake\Utility\Text;
+use Laminas\Diactoros\UploadedFile;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -26,7 +30,14 @@ class SelectionPhotosTest extends TestCase
 
     protected const BASE_FICHIER = 'photo-selection-';
 
+    protected const TITRE_IMPORT = 'import-selection-test';
+
     protected int $idAdmin;
+
+    /**
+     * @var list<string>
+     */
+    protected array $temporaires = [];
 
     /**
      * @var array<int>
@@ -76,6 +87,24 @@ class SelectionPhotosTest extends TestCase
      */
     public function tearDown(): void
     {
+        // Les photos importées ont de vrais fichiers : le service les efface
+        // avec la ligne, un deleteAll les laisserait sur le disque.
+        $container = new Container();
+        (new Application(CONFIG))->services($container);
+        $importees = TableRegistry::getTableLocator()->get('Photos')->find()
+            ->where(['titre LIKE' => self::TITRE_IMPORT . '%'])->all();
+
+        foreach ($importees as $photo) {
+            $container->get(PhotoUploader::class)->supprimer($photo);
+        }
+
+        foreach ($this->temporaires as $chemin) {
+            if (file_exists($chemin)) {
+                unlink($chemin);
+            }
+        }
+
+        TableRegistry::getTableLocator()->get('InstagramPublications')->deleteAll(['legende' => self::TITRE_IMPORT]);
         TableRegistry::getTableLocator()->get('Albums')->deleteAll(['nom' => 'Album de sélection']);
         TableRegistry::getTableLocator()->get('Moodboards')->deleteAll(['titre' => 'Moodboard de sélection']);
         TableRegistry::getTableLocator()->get('Galeries')->deleteAll(['nom' => 'Galerie de sélection']);
@@ -196,6 +225,129 @@ class SelectionPhotosTest extends TestCase
 
         $this->post(sprintf('/admin/selection-photos/retirer/%s/%d', $type, $cibleId));
         $this->assertSame(0, $jonction->find()->where([$cle => $cibleId])->count());
+    }
+
+    /**
+     * Envoie un fichier comme le fait l'uploader du navigateur.
+     *
+     * @param string $type Type de liaison.
+     * @param int $cibleId Identifiant de l'entité porteuse.
+     * @param bool $valide Vraie image, ou texte déguisé en JPEG.
+     * @return void
+     */
+    protected function importer(string $type, int $cibleId, bool $valide = true): void
+    {
+        $chemin = sys_get_temp_dir() . DS . uniqid('selection', true) . '.jpg';
+        $this->temporaires[] = $chemin;
+
+        if ($valide) {
+            imagejpeg(imagecreatetruecolor(800, 600), $chemin, 85);
+        } else {
+            file_put_contents($chemin, 'ceci n est pas une image');
+        }
+
+        $this->configRequest([
+            'headers' => ['HX-Request' => 'true'],
+            'files' => ['fichier' => new UploadedFile(
+                $chemin,
+                (int)filesize($chemin),
+                UPLOAD_ERR_OK,
+                self::TITRE_IMPORT . '.jpg',
+                'image/jpeg',
+            )],
+        ]);
+        $this->post(sprintf('/admin/selection-photos/importer/%s/%d', $type, $cibleId));
+        $this->_request = [];
+    }
+
+    /**
+     * Une photo importée depuis l'écran de sélection y est rattachée aussitôt,
+     * après celles déjà choisies.
+     *
+     * @param string $type Type de liaison.
+     * @return void
+     */
+    #[DataProvider('typesDeLiaison')]
+    public function testUnePhotoImporteeEstRattachee(string $type): void
+    {
+        $cibleId = $this->creerCible($type);
+        $this->post(sprintf('/admin/selection-photos/basculer/%s/%d/%d', $type, $cibleId, $this->photos[0]));
+
+        $this->importer($type, $cibleId);
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-import="ok"');
+
+        $importee = TableRegistry::getTableLocator()->get('Photos')->find()
+            ->where(['titre LIKE' => self::TITRE_IMPORT . '%'])->firstOrFail();
+        $liees = TableRegistry::getTableLocator()->get($this->jonction($type))->find()
+            ->where([$this->cleEtrangere($type) => $cibleId])->orderBy(['ordre' => 'ASC'])->all()
+            ->extract('photo_id')->toList();
+        $this->assertSame([$this->photos[0], $importee->id], $liees);
+
+        $this->get(sprintf('/admin/selection-photos/index/%s/%d', $type, $cibleId));
+        $this->assertResponseContains(sprintf('data-url="/admin/selection-photos/importer/%s/%d"', $type, $cibleId));
+        $this->assertResponseContains($importee->fichier . '-thumb.jpeg');
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnFichierInvalideNEstNiImporteNiRattache(): void
+    {
+        $cibleId = $this->creerCible('album');
+
+        $this->importer('album', $cibleId, false);
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-import="echec"');
+        $this->assertResponseContains(self::TITRE_IMPORT . '.jpg');
+        $this->assertSame(
+            0,
+            TableRegistry::getTableLocator()->get('AlbumsPhotos')->find()->where(['album_id' => $cibleId])->count(),
+        );
+
+        // Album inexistant : rien ne doit entrer dans la photothèque.
+        $this->importer('album', 999999999);
+        $this->assertResponseCode(404);
+        $this->assertFalse(TableRegistry::getTableLocator()->get('Photos')
+            ->exists(['titre LIKE' => self::TITRE_IMPORT . '%']));
+    }
+
+    /**
+     * Sélection pleine : le fichier est refusé avant l'import, sinon il
+     * resterait dans la photothèque sans être rattaché.
+     *
+     * @return void
+     */
+    public function testUneSelectionPleineRefuseLImport(): void
+    {
+        $publications = TableRegistry::getTableLocator()->get('InstagramPublications');
+        $publication = $publications->saveOrFail($publications->newEntity(['legende' => self::TITRE_IMPORT]));
+        $photos = TableRegistry::getTableLocator()->get('Photos');
+        $jonction = TableRegistry::getTableLocator()->get('InstagramPublicationsPhotos');
+
+        foreach (range(11, 20) as $i) {
+            $photo = $photos->newEntity(['titre' => 'Photo de sélection ' . $i]);
+            $photo->set('uuid', Text::uuid());
+            $photo->set('fichier', self::BASE_FICHIER . $i);
+            $photo->set('extension_origine', 'jpg');
+            $photo->set('largeur', 1600);
+            $photo->set('hauteur', 1067);
+            $photos->saveOrFail($photo);
+            $jonction->saveOrFail($jonction->newEntity([
+                'instagram_publication_id' => $publication->id,
+                'photo_id' => $photo->id,
+                'ordre' => $i,
+            ]));
+        }
+
+        $this->importer('instagram', $publication->id);
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-import="echec"');
+        $this->assertFalse($photos->exists(['titre LIKE' => self::TITRE_IMPORT . '%']));
+
+        $this->get('/admin/selection-photos/index/instagram/' . $publication->id);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('data-upload-recharger');
     }
 
     /**

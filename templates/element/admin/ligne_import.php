@@ -7,7 +7,8 @@
  * @var string $message
  */
 ?>
-<li class="flex items-center gap-3 border-b border-white/5 py-2 text-sm">
+<?php // `data-import` : l'uploader y lit s'il peut recharger la page sans effacer d'erreur. ?>
+<li data-import="<?= $reussi ? 'ok' : 'echec' ?>" class="flex items-center gap-3 border-b border-white/5 py-2 text-sm">
     <span class="<?= $reussi ? 'text-corail' : 'text-red-400' ?>" aria-hidden="true">
         <?= $reussi ? '✓' : '✕' ?>
     </span>

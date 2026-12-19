@@ -24,6 +24,33 @@ $couverture = $liaison->couverture === null ? null : $cible->get($liaison->couve
     <h1 class="mt-2 text-2xl">Photos du <?= h($liaison->libelle) ?></h1>
 </div>
 
+<?php $pleine = $liaison->maximum !== null && count($cible->photos) >= $liaison->maximum; ?>
+<?php if (!$pleine) : ?>
+    <section class="mb-12" aria-labelledby="titre-import">
+        <h2 id="titre-import" class="mb-2 text-lg">Importer des photos</h2>
+        <p class="mb-4 max-w-2xl text-sm text-gris">
+            Les photos envoyées ici rejoignent la photothèque et s'ajoutent
+            directement à la fin de « <?= h((string)$nom) ?> ».
+        </p>
+        <div data-upload data-upload-recharger
+             data-url="<?= $this->Url->build($urlBase + ['action' => 'importer', $liaison->type, $cible->id]) ?>"
+             data-csrf="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>"
+             class="flex min-h-32 cursor-pointer flex-col items-center justify-center border-2 border-dashed border-white/20 p-6 text-center transition-colors focus-within:border-corail hover:border-corail">
+            <p class="font-display uppercase tracking-titre">Glissez vos photos ici</p>
+            <p class="mt-2 text-sm text-gris">ou cliquez pour choisir des fichiers</p>
+            <input type="file" data-upload-input multiple accept="image/*" class="sr-only"
+                   aria-labelledby="titre-import">
+        </div>
+        <div data-upload-progression class="mt-4 hidden">
+            <div class="h-1 w-full bg-white/10">
+                <div data-upload-barre class="h-1 w-0 bg-corail transition-all"></div>
+            </div>
+            <p data-upload-etat class="mt-2 text-sm text-gris" role="status" aria-live="polite"></p>
+        </div>
+        <ul data-upload-resultats class="mt-4"></ul>
+    </section>
+<?php endif; ?>
+
 <section class="mb-12">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-lg">
@@ -48,7 +75,7 @@ $couverture = $liaison->couverture === null ? null : $cible->get($liaison->couve
 
     <?php if (count($cible->photos) === 0) : ?>
         <p class="border border-dashed border-white/15 py-12 text-center text-gris">
-            Aucune photo pour l'instant. Choisissez-en dans la photothèque ci-dessous.
+            Aucune photo pour l'instant. Importez-en ci-dessus, ou choisissez-en dans la photothèque ci-dessous.
         </p>
     <?php else : ?>
         <p class="mb-4 text-sm text-gris">

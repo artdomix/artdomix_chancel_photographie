@@ -76,6 +76,8 @@
             }
 
             enCours = true;
+            resultats.textContent = '';
+            barre.style.width = '0';
             progression.classList.remove('hidden');
 
             // Chaîne de promesses plutôt que `for … await` : le fichier suivant
@@ -98,7 +100,36 @@
                 etat.textContent = fichiers.length + ' fichier(s) traité(s).';
                 enCours = false;
                 champ.value = '';
+                actualiserSelection();
             });
+        }
+
+        /**
+         * Écran de sélection : les photos importées viennent d'y être
+         * rattachées, la grille affichée est donc périmée. En cas d'échec, la
+         * page n'est pas rechargée d'office, les messages disparaîtraient avant
+         * d'être lus.
+         */
+        function actualiserSelection() {
+            if (!zone.hasAttribute('data-upload-recharger')
+                || !resultats.querySelector('[data-import="ok"]')) {
+                return;
+            }
+
+            if (!resultats.querySelector('[data-import="echec"]')) {
+                window.location.reload();
+
+                return;
+            }
+
+            var bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'ml-3 text-corail underline';
+            bouton.textContent = 'Afficher les photos ajoutées';
+            bouton.addEventListener('click', function () {
+                window.location.reload();
+            });
+            etat.appendChild(bouton);
         }
 
         function envoyer(fichier) {
@@ -114,6 +145,12 @@
                     'HX-Request': 'true',
                 },
             }).then(function (reponse) {
+                // Session expirée ou fichier refusé par Apache : la réponse est
+                // une page entière, pas une ligne de résultat.
+                if (!reponse.ok || reponse.redirected) {
+                    throw new Error('envoi refusé par le serveur (' + reponse.status + ')');
+                }
+
                 return reponse.text();
             }).then(function (html) {
                 resultats.insertAdjacentHTML('beforeend', html);
@@ -122,7 +159,7 @@
                 // suivante a toutes les chances de passer.
                 resultats.insertAdjacentHTML(
                     'beforeend',
-                    '<li class="py-2 text-sm text-red-400">✕ ' + echapper(fichier.name)
+                    '<li data-import="echec" class="py-2 text-sm text-red-400">✕ ' + echapper(fichier.name)
                         + ' : ' + echapper(erreur.message) + '</li>',
                 );
             });

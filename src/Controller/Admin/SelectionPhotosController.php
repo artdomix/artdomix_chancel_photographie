@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 
 use App\Service\Association\AssociateurPhotos;
 use App\Service\Association\Liaison;
+use App\Service\Image\PhotoUploader;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
 
@@ -32,8 +33,9 @@ class SelectionPhotosController extends AppController
         parent::beforeFilter($event);
 
         // Bascule, réordonnancement et couverture partent de htmx ou du
-        // glisser-déposer : ils portent l'en-tête CSRF, jamais un jeton de champs.
-        $this->actionsJavascript(['basculer', 'ordonner', 'couverture']);
+        // glisser-déposer, l'import de l'uploader : ils portent l'en-tête CSRF,
+        // jamais un jeton de champs.
+        $this->actionsJavascript(['basculer', 'ordonner', 'couverture', 'importer']);
     }
 
     /**
@@ -178,6 +180,82 @@ class SelectionPhotosController extends AppController
         }
 
         return $this->redirect(['action' => 'index', $liaison->type, $cible->id]);
+    }
+
+    /**
+     * Importe une photo et la rattache aussitôt, en fin de sélection.
+     *
+     * Un fichier par requête, comme l'import général : chaque requête reste
+     * courte, et un fichier refusé n'arrête pas le lot.
+     *
+     * @param \App\Service\Image\PhotoUploader $uploader Service d'import.
+     * @param string|null $type Type de liaison.
+     * @param string|null $id Identifiant de l'entité porteuse.
+     * @return \Cake\Http\Response|null
+     */
+    public function importer(PhotoUploader $uploader, ?string $type = null, ?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $associateur = new AssociateurPhotos();
+        $liaison = Liaison::pour($type);
+        $cible = $associateur->cible($liaison, (int)$id);
+
+        $fichier = $this->request->getUploadedFile('fichier');
+
+        if ($fichier === null) {
+            return $this->reponseImport($liaison, $cible->id, false, __('Aucun fichier reçu.'));
+        }
+
+        $nom = (string)$fichier->getClientFilename();
+
+        // Vérifié avant l'import : une photo refusée après coup resterait dans
+        // la photothèque sans que le photographe l'ait voulu.
+        if ($associateur->estPleine($liaison, $cible->id)) {
+            return $this->reponseImport($liaison, $cible->id, false, __(
+                '{0} : la sélection est déjà complète ({1} photos au plus).',
+                $nom,
+                $liaison->maximum,
+            ));
+        }
+
+        $resultat = $uploader->importer($fichier);
+
+        if (!$resultat->reussi) {
+            return $this->reponseImport($liaison, $cible->id, false, $nom . ' : ' . $resultat->premiereErreur());
+        }
+
+        $associateur->attacherPlusieurs($liaison, $cible->id, [$resultat->photo->id]);
+
+        return $this->reponseImport(
+            $liaison,
+            $cible->id,
+            true,
+            (string)($resultat->photo->titre ?? $resultat->photo->fichier),
+        );
+    }
+
+    /**
+     * Réponse d'import : fragment pour l'uploader, redirection sinon.
+     *
+     * @param \App\Service\Association\Liaison $liaison Liaison concernée.
+     * @param int $cibleId Identifiant de l'entité porteuse.
+     * @param bool $reussi L'import a-t-il abouti ?
+     * @param string $message Message à afficher.
+     * @return \Cake\Http\Response|null
+     */
+    protected function reponseImport(Liaison $liaison, int $cibleId, bool $reussi, string $message): ?Response
+    {
+        if ($this->request->is('htmx')) {
+            $this->set(compact('reussi', 'message'));
+            $this->viewBuilder()->disableAutoLayout();
+
+            return $this->render('/element/admin/ligne_import');
+        }
+
+        $reussi ? $this->Flash->success($message) : $this->Flash->error($message);
+
+        return $this->redirect(['action' => 'index', $liaison->type, $cibleId]);
     }
 
     /**
