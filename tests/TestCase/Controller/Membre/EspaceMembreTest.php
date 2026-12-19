@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller\Membre;
 
 use App\Model\Enum\Role;
+use Cake\I18n\DateTime;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
@@ -172,6 +173,68 @@ class EspaceMembreTest extends TestCase
 
         $this->get('/membre/galeries/voir/' . $this->idGalerie);
         $this->assertResponseOk();
+    }
+
+    /**
+     * @return void
+     */
+    public function testMesGaleriesNeListeQueLesSiennes(): void
+    {
+        $lien = '/membre/galeries/voir/' . $this->idGalerie;
+
+        $this->connecter($this->idClient);
+        $this->get('/membre/galeries');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Livraison espace membre');
+        $this->assertResponseContains($lien);
+        $this->assertResponseContains('1 photo');
+        $this->assertResponseContains(self::BASE_FICHIER);
+        $this->assertResponseRegExp('#aria-current="page"\s+href="/membre/galeries"#');
+
+        $this->connecter($this->idAutre);
+        $this->get('/membre/galeries');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Livraison espace membre');
+        $this->assertResponseContains('Aucune galerie ne vous a encore été livrée.');
+    }
+
+    /**
+     * Expirée, la galerie est annoncée sans lien ; désactivée, elle disparaît.
+     *
+     * @return void
+     */
+    public function testMesGaleriesEcarteLesExpireesEtLesInactives(): void
+    {
+        $galeries = TableRegistry::getTableLocator()->get('Galeries');
+        $lien = '/membre/galeries/voir/' . $this->idGalerie;
+        $this->connecter($this->idClient);
+
+        $galeries->updateAll(['expires_at' => new DateTime('-1 day')], ['id' => $this->idGalerie]);
+        $this->get('/membre/galeries');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Livraison espace membre');
+        $this->assertResponseNotContains($lien);
+
+        // Même règle sur l'accueil de l'espace, où le lien menait à un refus.
+        $this->get('/membre');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Livraison espace membre');
+        $this->assertResponseContains('Expirée le');
+        $this->assertResponseNotContains($lien);
+
+        $galeries->updateAll(['expires_at' => null, 'actif' => false], ['id' => $this->idGalerie]);
+        $this->get('/membre/galeries');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Livraison espace membre');
+    }
+
+    /**
+     * @return void
+     */
+    public function testMesGaleriesExigeUneConnexion(): void
+    {
+        $this->get('/membre/galeries');
+        $this->assertRedirectContains('/connexion');
     }
 
     /**

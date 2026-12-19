@@ -38,6 +38,35 @@ class GaleriesController extends AppController
     }
 
     /**
+     * Toutes les galeries livrées au membre.
+     *
+     * @return void
+     */
+    public function index(): void
+    {
+        $moi = $this->identiteMembre();
+
+        // Le filtre sur le destinataire est posé dans la requête elle-même : il
+        // n'y a pas de ressource unique à soumettre à la policy.
+        $this->Authorization->skipAuthorization();
+
+        $galeries = $this->fetchTable('Galeries')->find()
+            ->where(['Galeries.client_id' => $moi['user_id'], 'Galeries.actif' => true])
+            ->contain([
+                'Photos' => fn($q) => $q->orderBy(['GaleriesPhotos.ordre' => 'ASC']),
+                'GalerieFavoris' => fn($q) => $q->where(['GalerieFavoris.user_id' => $moi['user_id']]),
+            ])
+            ->orderBy(['Galeries.date_livraison' => 'DESC', 'Galeries.created' => 'DESC'])
+            ->all();
+
+        // Une galerie expirée reste annoncée, mais à part : la voir disparaître
+        // sans explication laisserait croire à une perte des photos.
+        $this->set('accessibles', $galeries->reject(fn(Galerie $g): bool => $g->estExpire())->toList());
+        $this->set('expirees', $galeries->filter(fn(Galerie $g): bool => $g->estExpire())->toList());
+        $this->set('title', 'Mes galeries');
+    }
+
+    /**
      * @param string|null $id Identifiant de la galerie.
      * @param \App\Service\Galerie\SelectionClient|null $selection Service de sélection.
      * @return void

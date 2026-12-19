@@ -7,7 +7,7 @@
  */
 
 $identite = $this->getRequest()->getAttribute('identity');
-$liens = ['Tableau' => 'Mon espace'];
+$liens = ['Tableau' => 'Mon espace', 'Galeries' => 'Mes galeries'];
 
 if (($ficheModele ?? null) !== null) {
     $liens += ['Seances' => 'Mes séances', 'Fiche' => 'Ma fiche'];

@@ -16,6 +16,8 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-cor
         Mon espace
     </a>
     <span class="mx-2">/</span>
+    <a class="lien-souligne" href="<?= $this->Url->build(['action' => 'index']) ?>">Mes galeries</a>
+    <span class="mx-2">/</span>
     <span aria-current="page" class="text-blanc-casse"><?= h($galerie->nom) ?></span>
 </nav>
 

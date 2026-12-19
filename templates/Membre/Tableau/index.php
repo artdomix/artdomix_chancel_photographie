@@ -52,13 +52,21 @@ use App\Model\Enum\TypeMoodboard;
         <ul class="grid gap-4 md:grid-cols-2">
             <?php foreach ($galeries as $galerie) : ?>
                 <li class="border border-white/10 bg-noir-carte p-5">
-                    <a class="lien-souligne font-display uppercase tracking-titre"
-                       href="<?= $this->Url->build(['prefix' => 'Membre', 'controller' => 'Galeries', 'action' => 'voir', $galerie->id]) ?>">
-                        <?= h($galerie->nom) ?>
-                    </a>
-                    <p class="mt-2 text-sm text-gris">
-                        Livrée le <?= h($galerie->date_livraison?->format('d/m/Y') ?? '—') ?>
-                    </p>
+                    <?php if ($galerie->estExpire()) : ?>
+                        <?php // Sans lien : `GaleriePolicy` répondrait par un refus. ?>
+                        <span class="font-display uppercase tracking-titre text-gris"><?= h($galerie->nom) ?></span>
+                        <p class="mt-2 text-sm text-gris">
+                            Expirée le <?= h($galerie->expires_at->format('d/m/Y')) ?>
+                        </p>
+                    <?php else : ?>
+                        <a class="lien-souligne font-display uppercase tracking-titre"
+                           href="<?= $this->Url->build(['prefix' => 'Membre', 'controller' => 'Galeries', 'action' => 'voir', $galerie->id]) ?>">
+                            <?= h($galerie->nom) ?>
+                        </a>
+                        <p class="mt-2 text-sm text-gris">
+                            Livrée le <?= h($galerie->date_livraison?->format('d/m/Y') ?? '—') ?>
+                        </p>
+                    <?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>
