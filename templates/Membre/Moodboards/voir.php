@@ -22,6 +22,7 @@
 
 $moi = $this->getRequest()->getAttribute('identity')->getOriginalData();
 $videos = $moodboard->moodboard_videos;
+$posts = $moodboard->moodboard_posts;
 $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-corail';
 
 $this->append('script', $this->Assets->moodboard());
@@ -76,8 +77,8 @@ $this->append('script', $this->Assets->moodboard());
     ]) ?>
 <?php endif; ?>
 
-<?php if (count($moodboard->photos) === 0 && $videos !== []) : ?>
-    <?php // Des vidéos seules font déjà un moodboard : rien à signaler. ?>
+<?php if (count($moodboard->photos) === 0 && ($videos !== [] || $posts !== [])) : ?>
+    <?php // Des vidéos ou des posts seuls font déjà un moodboard : rien à signaler. ?>
 <?php elseif (count($moodboard->photos) === 0) : ?>
     <p class="py-20 text-center text-gris">Cette sélection est encore vide.</p>
 <?php else : ?>
@@ -86,6 +87,10 @@ $this->append('script', $this->Assets->moodboard());
         'espaceMembre' => true,
         'classe' => 'mt-10',
     ]) ?>
+<?php endif; ?>
+
+<?php if ($posts !== []) : ?>
+    <?= $this->element('moodboard_posts', ['posts' => $posts, 'classe' => 'mt-12']) ?>
 <?php endif; ?>
 
 <?php if ($peutGererPhotos) : ?>

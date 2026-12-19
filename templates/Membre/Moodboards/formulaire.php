@@ -33,6 +33,7 @@ $retour = $moodboard->isNew()
         'class' => $champ,
     ]) ?>
     <?= $this->element('champ_videos_moodboard') ?>
+    <?= $this->element('champ_posts_moodboard') ?>
     <?php if ($peutAdministrer) : ?>
         <?= $this->element('choix_decrits', [
             'champ' => 'type',

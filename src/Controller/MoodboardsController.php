@@ -169,6 +169,7 @@ class MoodboardsController extends AppController
                 // accessibles via `$photo->_joinData`.
                 'Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']),
                 'MoodboardVideos',
+                'MoodboardPosts',
                 'MoodboardCommentaires' => fn($q) => $q
                     ->where(['MoodboardCommentaires.valide' => true])
                     ->orderBy(['MoodboardCommentaires.created' => 'ASC']),

@@ -18,6 +18,7 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
     <?= $this->Form->control('titre', ['label' => $label, 'class' => $champ]) ?>
     <?= $this->Form->control('description', ['type' => 'textarea', 'rows' => 3, 'label' => $label, 'class' => $champ]) ?>
     <?= $this->element('champ_videos_moodboard') ?>
+    <?= $this->element('champ_posts_moodboard') ?>
     <?= $this->element('choix_decrits', [
         'champ' => 'type',
         'legende' => 'Type de moodboard',

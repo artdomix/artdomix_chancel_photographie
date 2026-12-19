@@ -7,6 +7,8 @@ use App\Model\Enum\Plateforme;
 use App\Model\Enum\ThemeMoodboard;
 use App\Model\Enum\TypeMoodboard;
 use App\Model\Enum\Visibilite;
+use App\Service\Post\LienPost;
+use App\Service\Post\ResolveurLien;
 use App\Service\Video\LienVideo;
 use ArrayObject;
 use Cake\Database\Type\EnumType;
@@ -23,6 +25,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Destinataires
  * @property \App\Model\Table\MoodboardCommentairesTable&\Cake\ORM\Association\HasMany $MoodboardCommentaires
+ * @property \App\Model\Table\MoodboardPostsTable&\Cake\ORM\Association\HasMany $MoodboardPosts
  * @property \App\Model\Table\MoodboardVideosTable&\Cake\ORM\Association\HasMany $MoodboardVideos
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsToMany $Photos
  * @property \App\Model\Table\CategoriesMoodboardsTable&\Cake\ORM\Association\BelongsToMany $Categories
@@ -47,6 +50,11 @@ class MoodboardsTable extends Table
      * Vidéos associées à un même moodboard.
      */
     public const MAX_VIDEOS = 12;
+
+    /**
+     * Posts de réseaux sociaux associés à un même moodboard.
+     */
+    public const MAX_POSTS = 12;
 
     /**
      * Initialize method
@@ -89,6 +97,10 @@ class MoodboardsTable extends Table
         ]);
         $this->hasMany('MoodboardCommentaires', [
             'foreignKey' => 'moodboard_id',
+        ]);
+        $this->hasMany('MoodboardPosts', [
+            'foreignKey' => 'moodboard_id',
+            'sort' => ['MoodboardPosts.ordre' => 'ASC'],
         ]);
         $this->hasMany('MoodboardVideos', [
             'foreignKey' => 'moodboard_id',
@@ -185,6 +197,10 @@ class MoodboardsTable extends Table
             ->allowEmptyString('liens_videos')
             ->add('liens_videos', 'lisibles', ['rule' => $this->verifierLiensVideos(...)]);
 
+        $validator
+            ->allowEmptyString('liens_posts')
+            ->add('liens_posts', 'lisibles', ['rule' => $this->verifierLiensPosts(...)]);
+
         return $validator;
     }
 
@@ -223,7 +239,7 @@ class MoodboardsTable extends Table
     }
 
     /**
-     * Remplace les vidéos quand le champ des liens a changé.
+     * Remplace les vidéos ou les posts quand le champ de leurs liens a changé.
      *
      * Ici plutôt que dans les contrôleurs : l'administration et l'espace membre
      * enregistrent par deux chemins différents. Le tout est dans la transaction
@@ -236,10 +252,89 @@ class MoodboardsTable extends Table
      */
     public function afterSave(EventInterface $event, EntityInterface $entity, ArrayObject $options): void
     {
-        if (!$entity->isDirty('liens_videos')) {
-            return;
+        if ($entity->isDirty('liens_videos')) {
+            $this->remplacerVideos($entity);
         }
 
+        if ($entity->isDirty('liens_posts')) {
+            $this->remplacerPosts($entity);
+        }
+    }
+
+    /**
+     * Suit les liens courts des applications avant la validation : elle ne peut
+     * juger que l'adresse du post lui-même.
+     *
+     * @param \Cake\Event\EventInterface $event Événement.
+     * @param \ArrayObject<string, mixed> $data Données du formulaire.
+     * @param \ArrayObject<string, mixed> $options Options.
+     * @return void
+     */
+    public function beforeMarshal(EventInterface $event, ArrayObject $data, ArrayObject $options): void
+    {
+        if (is_string($data['liens_posts'] ?? null)) {
+            $data['liens_posts'] = (new ResolveurLien())->resoudreListe($data['liens_posts'], self::MAX_POSTS);
+        }
+    }
+
+    /**
+     * @param mixed $saisie Contenu du champ.
+     * @return string|true
+     */
+    protected function verifierLiensPosts(mixed $saisie): string|bool
+    {
+        if (!is_string($saisie)) {
+            return __('Saisissez un lien par ligne.');
+        }
+
+        $lecture = LienPost::lireListe($saisie);
+        $fautif = $lecture['illisibles'][0] ?? null;
+
+        if ($fautif !== null) {
+            return LienPost::estCourt($fautif)
+                ? __('Ouvrez ce lien court dans un navigateur et copiez l\'adresse complète du post : {0}', $fautif)
+                : __('Ce lien n\'est pas un post Instagram, Facebook ou TikTok : {0}', $fautif);
+        }
+
+        if (count($lecture['posts']) > self::MAX_POSTS) {
+            return __('Un moodboard réunit {0} posts au plus.', self::MAX_POSTS);
+        }
+
+        return true;
+    }
+
+    /**
+     * @param \Cake\Datasource\EntityInterface $entity Moodboard enregistré.
+     * @return void
+     */
+    protected function remplacerPosts(EntityInterface $entity): void
+    {
+        $lignes = [];
+
+        foreach (LienPost::lireListe((string)$entity->get('liens_posts'))['posts'] as $ordre => $post) {
+            $ligne = $this->MoodboardPosts->newEmptyEntity();
+            $ligne->patch([
+                'moodboard_id' => $entity->get('id'),
+                'reseau' => $post->reseau,
+                'adresse' => $post->adresse,
+                'ordre' => $ordre,
+            ], ['guard' => false]);
+            $lignes[] = $ligne;
+        }
+
+        $this->MoodboardPosts->deleteAll(['moodboard_id' => $entity->get('id')]);
+        $this->MoodboardPosts->saveManyOrFail($lignes);
+
+        $entity->set('moodboard_posts', $lignes);
+        $entity->unset('liens_posts');
+    }
+
+    /**
+     * @param \Cake\Datasource\EntityInterface $entity Moodboard enregistré.
+     * @return void
+     */
+    protected function remplacerVideos(EntityInterface $entity): void
+    {
         $lignes = [];
 
         foreach (LienVideo::lireListe((string)$entity->get('liens_videos'))['videos'] as $ordre => $video) {

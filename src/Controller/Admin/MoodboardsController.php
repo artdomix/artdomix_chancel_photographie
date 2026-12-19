@@ -142,6 +142,7 @@ class MoodboardsController extends AppController
                     'Categories',
                     'Membres',
                     'MoodboardVideos',
+                    'MoodboardPosts',
                     'Photos' => fn($q) => $q->orderBy(['MoodboardsPhotos.ordre' => 'ASC']),
                 ])
                 ->first();

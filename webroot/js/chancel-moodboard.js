@@ -1109,6 +1109,81 @@
         bloc.appendChild(lecteur);
     }
 
+    // Hauteur de chaque intégration : elles n'épousent pas leur contenu.
+    var HAUTEURS_POSTS = { instagram: 640, facebook: 600, tiktok: 740 };
+
+    /**
+     * Posts des réseaux sociaux, chargés au clic seulement : avant, le visiteur
+     * n'a rien demandé à Meta ni à TikTok.
+     */
+    function initPosts() {
+        var section = document.querySelector('[data-posts]');
+
+        if (!section) {
+            return;
+        }
+
+        var accord = section.querySelector('[data-posts-accord]');
+        accord.style.display = '';
+
+        section.querySelector('[data-posts-afficher]').addEventListener('click', function () {
+            var cadres = [];
+
+            // Instagram annonce la hauteur réelle de son contenu.
+            window.addEventListener('message', function (event) {
+                if (event.origin !== 'https://www.instagram.com' || typeof event.data !== 'string') {
+                    return;
+                }
+
+                var message;
+
+                try {
+                    message = JSON.parse(event.data);
+                } catch (erreur) {
+                    return;
+                }
+
+                var hauteur = message && message.type === 'MEASURE' && message.details
+                    ? Number(message.details.height)
+                    : 0;
+
+                cadres.forEach(function (cadre) {
+                    if (hauteur > 0 && cadre.contentWindow === event.source) {
+                        cadre.height = Math.min(Math.ceil(hauteur), 1600);
+                    }
+                });
+            });
+
+            section.querySelectorAll('[data-post]').forEach(function (bloc) {
+                if (!/^https:\/\/www\.(instagram|facebook|tiktok)\.com\//.test(bloc.dataset.src)) {
+                    return;
+                }
+
+                var cadre = document.createElement('iframe');
+
+                cadre.className = 'block w-full bg-white';
+                cadre.title = bloc.dataset.titre;
+                cadre.height = HAUTEURS_POSTS[bloc.dataset.post];
+                cadre.allow = 'encrypted-media; fullscreen; picture-in-picture';
+                cadre.setAttribute('allowfullscreen', '');
+                cadre.referrerPolicy = 'strict-origin-when-cross-origin';
+                // Instagram est mis à sa hauteur juste après : sa barre de
+                // défilement ne ferait que rogner le post.
+                cadre.scrolling = bloc.dataset.post === 'instagram' ? 'no' : 'auto';
+                cadre.src = bloc.dataset.src;
+                cadres.push(cadre);
+                bloc.appendChild(cadre);
+            });
+
+            accord.remove();
+
+            // Le bouton disparaît : le focus va au premier post.
+            if (cadres.length > 0) {
+                cadres[0].focus({ preventScroll: true });
+            }
+        });
+    }
+
     window.ChancelMoodboard = { init: init };
 
     function demarrer() {
@@ -1116,6 +1191,7 @@
         initDepot();
         initCitations();
         initVideoVedette();
+        initPosts();
     }
 
     if (document.readyState === 'loading') {

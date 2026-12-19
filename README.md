@@ -380,6 +380,21 @@ FTP dans `webroot/media/videos/` s'ajoute par son chemin : `/media/videos/film.m
 Seuls la plateforme et l'identifiant sont gardés (table `moodboard_videos`). Ces
 vidéos n'apparaissent ni dans `/videos`, ni sur l'accueil.
 
+### Posts Instagram, Facebook et TikTok d'un moodboard
+
+Le champ « Posts » reçoit un lien par ligne (12 au plus), dans l'administration
+comme dans `/membre`. Les posts s'affichent sous les photos.
+
+- Ils ne se chargent **qu'après un clic** sur « Afficher les posts » : leurs
+  intégrations peuvent déposer des cookies. Sans JavaScript, il reste les liens.
+- Seuls les posts **publics** s'affichent ; pour un compte privé ou un post
+  supprimé, on voit le message du réseau.
+- Les liens courts des applications (`vm.tiktok.com`, `facebook.com/share`) sont
+  suivis à l'enregistrement. Si le réseau refuse, le formulaire demande l'adresse
+  complète.
+- L'adresse gardée (table `moodboard_posts`) est recomposée, sans paramètre de
+  suivi.
+
 ### Photos envoyées par le destinataire
 
 Le destinataire d'un moodboard (le membre choisi dans le champ « Membre destinataire »)

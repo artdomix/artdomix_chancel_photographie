@@ -13,10 +13,12 @@
 $photos = $moodboard->photos;
 $nombre = count($photos);
 $videos = $moodboard->moodboard_videos;
+$posts = $moodboard->moodboard_posts;
 
 $compteurs = array_filter([
     $nombre > 0 ? ($nombre === 1 ? '1 photo' : $nombre . ' photos') : '',
     $videos !== [] ? (count($videos) === 1 ? '1 vidéo' : count($videos) . ' vidéos') : '',
+    $posts !== [] ? (count($posts) === 1 ? '1 post' : count($posts) . ' posts') : '',
 ]);
 $entete = [
     'surtitre' => 'Sélection privée',
@@ -56,8 +58,8 @@ $this->append('script', $this->Assets->moodboard());
     ]) ?>
 <?php endif; ?>
 
-<?php if ($nombre === 0 && $videos !== []) : ?>
-    <?php // Des vidéos seules font déjà un moodboard : rien à signaler. ?>
+<?php if ($nombre === 0 && ($videos !== [] || $posts !== [])) : ?>
+    <?php // Des vidéos ou des posts seuls font déjà un moodboard : rien à signaler. ?>
 <?php elseif ($nombre === 0) : ?>
     <div class="conteneur">
         <p class="rounded-[var(--radius-carte)] bg-fond-doux py-16 text-center text-encre-douce">
@@ -66,6 +68,10 @@ $this->append('script', $this->Assets->moodboard());
     </div>
 <?php else : ?>
     <?= $this->element('moodboard_scene', ['moodboard' => $moodboard]) ?>
+<?php endif; ?>
+
+<?php if ($posts !== []) : ?>
+    <?= $this->element('moodboard_posts', ['posts' => $posts, 'classe' => 'conteneur mt-16 md:mt-24']) ?>
 <?php endif; ?>
 
 <?php if ($moodboard->commentaires_actifs) : ?>
