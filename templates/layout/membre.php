@@ -48,9 +48,12 @@ $courant = $this->getRequest()->getParam('controller');
         </div>
     </header>
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
-        <?= $this->Flash->render() ?>
-        <?= $this->fetch('content') ?>
+    <?php // Le fond va d'un bord à l'autre de l'écran, le contenu garde sa largeur de lecture. ?>
+    <main class="fond-bois flex-1">
+        <div class="mx-auto w-full max-w-6xl px-6 py-10">
+            <?= $this->Flash->render() ?>
+            <?= $this->fetch('content') ?>
+        </div>
     </main>
 
     <footer class="border-t border-white/10 py-6 text-center text-sm text-gris">

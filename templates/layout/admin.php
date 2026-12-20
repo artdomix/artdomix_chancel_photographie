@@ -101,7 +101,7 @@ $lienActif = 'block border-l-2 border-corail bg-white/5 px-4 py-1.5 text-sm text
         </div>
     </aside>
 
-    <main class="flex-1 px-8 py-8">
+    <main class="fond-bois flex-1 px-8 py-8">
         <?= $this->Flash->render() ?>
         <?= $this->fetch('content') ?>
     </main>

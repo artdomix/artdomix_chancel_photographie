@@ -51,6 +51,15 @@
         outline-offset: 3px;
     }
 
+    /*
+     * Texture de bois de l'ancien site, derrière l'administration et l'espace
+     * membre. Ici plutôt que dans le thème : celui-ci est injecté dans la page,
+     * où une adresse relative dépendrait de l'URL affichée.
+     */
+    .fond-bois {
+        background: #0d0d0d url('../img/fonds/bg-content.jpg') 50% 50%;
+    }
+
     /* Front public : clair par défaut. */
     html:has(body.site) {
         color-scheme: light;
