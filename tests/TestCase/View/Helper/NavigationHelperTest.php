@@ -95,6 +95,11 @@ class NavigationHelperTest extends TestCase
         $this->assertNotEmpty($liens);
 
         foreach ($liens as $lien) {
+            // Un lien vers un autre site ne se vérifie pas ici.
+            if (str_starts_with($lien, 'https://')) {
+                continue;
+            }
+
             $this->get($lien);
             $this->assertResponseSuccess(sprintf('Le lien %s du menu devrait mener quelque part.', $lien));
         }
@@ -119,6 +124,28 @@ class NavigationHelperTest extends TestCase
         ) {
             $this->assertContains($attendu, $liens, sprintf('%s devrait figurer au menu.', $attendu));
         }
+    }
+
+    /**
+     * L'exposition 3D suit les séances, dans la barre, le menu et le pied de
+     * page, et s'ouvre à part ; les rubriques du site restent dans l'onglet.
+     *
+     * @return void
+     */
+    public function testLExpo3dSuitLesSeancesEtSOuvreAPart(): void
+    {
+        $adresse = 'https://oncyber.io/spaces/ksPUr18RyleUfCLuNMH9';
+        $this->get('/');
+
+        $liens = $this->liensDuMenu();
+        $this->assertSame($adresse, $liens[array_search('/seances', $liens, true) + 1]);
+
+        $page = (string)$this->_response->getBody();
+        $this->assertSame(3, preg_match_all(
+            '#<a[^>]*target="_blank" rel="noopener"[^>]*href="' . preg_quote($adresse, '#') . '"#',
+            $page,
+        ));
+        $this->assertDoesNotMatchRegularExpression('#<a[^>]*target="_blank"[^>]*href="/seances"#', $page);
     }
 
     /**

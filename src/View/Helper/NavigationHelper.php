@@ -21,6 +21,11 @@ class NavigationHelper extends Helper
     use LocatorAwareTrait;
 
     /**
+     * Exposition virtuelle, hébergée par OnCyber.
+     */
+    protected const EXPO_3D = 'https://oncyber.io/spaces/ksPUr18RyleUfCLuNMH9';
+
+    /**
      * Rubriques publiques du menu : chemin => libellé.
      *
      * L'ordre est celui de l'affichage. Le portfolio vient en premier parce que
@@ -32,6 +37,7 @@ class NavigationHelper extends Helper
     protected const PRINCIPAL = [
         '/portfolio' => 'Portfolio',
         '/seances' => 'Séances',
+        self::EXPO_3D => 'Expo 3d',
         '/tirages' => 'Tirages',
         '/livres' => 'Livres',
         '/expositions' => 'Expositions',
@@ -45,12 +51,12 @@ class NavigationHelper extends Helper
     /**
      * Rubriques reprises dans la barre d'en-tête des grands écrans.
      *
-     * Dix rubriques ne tiennent pas sur une ligne sans devenir illisibles :
-     * l'en-tête n'en garde que cinq, le menu plein écran les donne toutes.
+     * Onze rubriques ne tiennent pas sur une ligne sans devenir illisibles :
+     * l'en-tête n'en garde que six, le menu plein écran les donne toutes.
      *
      * @var list<string>
      */
-    protected const ESSENTIEL = ['/portfolio', '/seances', '/tirages', '/blog', '/contact'];
+    protected const ESSENTIEL = ['/portfolio', '/seances', self::EXPO_3D, '/tirages', '/blog', '/contact'];
 
     /**
      * Réseaux reconnus dans les réglages (`reseaux.<nom>`), dans l'ordre
@@ -122,6 +128,25 @@ class NavigationHelper extends Helper
             $this->principal(),
             fn(array $entree) => in_array($entree['chemin'], self::ESSENTIEL, true),
         ));
+    }
+
+    /**
+     * Attributs d'une entrée qui quitte le site : nouvel onglet, et `noopener`
+     * pour que la page ouverte n'ait pas la main sur celle-ci.
+     *
+     * @param array{chemin: string, libelle: string, actif: bool} $entree Entrée du menu.
+     * @return string
+     */
+    public function ouverture(array $entree): string
+    {
+        if (!str_starts_with($entree['chemin'], 'https://')) {
+            return '';
+        }
+
+        return sprintf(
+            'target="_blank" rel="noopener" aria-label="%s"',
+            h(__('{0} (nouvel onglet)', $entree['libelle'])),
+        );
     }
 
     /**

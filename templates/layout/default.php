@@ -60,7 +60,7 @@ $flash = $this->Flash->render();
                 <ul class="flex items-center gap-9 text-[0.95rem] font-medium">
                     <?php foreach ($this->Navigation->essentiel() as $entree) : ?>
                         <li>
-                            <a class="lien-menu<?= $entree['actif'] ? ' est-actif' : '' ?>"
+                            <a class="lien-menu<?= $entree['actif'] ? ' est-actif' : '' ?>" <?= $this->Navigation->ouverture($entree) ?>
                                href="<?= $this->Url->build($entree['chemin']) ?>"><?= h($entree['libelle']) ?></a>
                         </li>
                     <?php endforeach; ?>
@@ -117,7 +117,7 @@ $flash = $this->Flash->render();
                 <ul class="space-y-1 md:space-y-2">
                     <?php foreach ($this->Navigation->principal() as $rang => $entree) : ?>
                         <li data-menu-item>
-                            <a class="lien-plein" <?= $entree['actif'] ? 'aria-current="page"' : '' ?>
+                            <a class="lien-plein" <?= $entree['actif'] ? 'aria-current="page"' : '' ?> <?= $this->Navigation->ouverture($entree) ?>
                                href="<?= $this->Url->build($entree['chemin']) ?>">
                                 <span class="numero"><?= sprintf('%02d', $rang + 1) ?></span>
                                 <?= h($entree['libelle']) ?>
@@ -249,7 +249,7 @@ $flash = $this->Flash->render();
                     <p class="surtitre mb-4">Explorer</p>
                     <ul class="space-y-2">
                         <?php foreach (array_slice($this->Navigation->principal(), 0, 5) as $entree) : ?>
-                            <li><a class="lien-menu" href="<?= $this->Url->build($entree['chemin']) ?>"><?= h($entree['libelle']) ?></a></li>
+                            <li><a class="lien-menu" <?= $this->Navigation->ouverture($entree) ?> href="<?= $this->Url->build($entree['chemin']) ?>"><?= h($entree['libelle']) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
@@ -258,7 +258,7 @@ $flash = $this->Flash->render();
                     <p class="surtitre mb-4">Découvrir</p>
                     <ul class="space-y-2">
                         <?php foreach (array_slice($this->Navigation->principal(), 5) as $entree) : ?>
-                            <li><a class="lien-menu" href="<?= $this->Url->build($entree['chemin']) ?>"><?= h($entree['libelle']) ?></a></li>
+                            <li><a class="lien-menu" <?= $this->Navigation->ouverture($entree) ?> href="<?= $this->Url->build($entree['chemin']) ?>"><?= h($entree['libelle']) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
