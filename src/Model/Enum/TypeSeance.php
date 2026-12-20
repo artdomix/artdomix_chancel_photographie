@@ -11,6 +11,7 @@ use Cake\Database\Type\EnumLabelInterface;
 enum TypeSeance: string implements EnumLabelInterface
 {
     case Portrait = 'portrait';
+    case Sport = 'sport';
     case Mode = 'mode';
     case Beaute = 'beaute';
     case Exterieur = 'exterieur';
@@ -24,6 +25,7 @@ enum TypeSeance: string implements EnumLabelInterface
     {
         return match ($this) {
             self::Portrait => __('Portrait'),
+            self::Sport => __('Sport'),
             self::Mode => __('Mode'),
             self::Beaute => __('Beauté'),
             self::Exterieur => __('Extérieur'),

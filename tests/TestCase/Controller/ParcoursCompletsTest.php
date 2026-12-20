@@ -96,6 +96,7 @@ class ParcoursCompletsTest extends TestCase
         $this->assertResponseOk();
         $this->assertResponseContains(self::PREFIXE . 'Lumière du matin');
         $this->assertResponseContains('/seances/' . $seance->slug);
+        $this->assertResponseContains('href="/candidature"');
 
         $this->get('/seances/' . $seance->slug);
         $this->assertResponseOk();

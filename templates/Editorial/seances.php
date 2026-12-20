@@ -55,3 +55,19 @@
         </div>
     <?php endif; ?>
 </section>
+
+<?php // Hors de la condition : l'invitation a tout son sens quand aucune séance n'est encore publiée. ?>
+<section class="conteneur mt-24 md:mt-32" aria-labelledby="titre-candidature">
+    <div class="grid gap-8 rounded-[var(--radius-carte)] bg-fond-doux p-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:p-14" data-anim>
+        <div>
+            <p class="surtitre mb-5">Poser pour moi</p>
+            <h2 id="titre-candidature" class="titre-section max-w-2xl">Et si la prochaine séance était la vôtre ?</h2>
+            <p class="chapo mt-6 max-w-xl">
+                Débutant ou confirmé, présentez-vous en quelques lignes et dites-moi ce que vous aimeriez faire.
+            </p>
+        </div>
+        <a class="bouton justify-self-start" href="<?= $this->Url->build('/candidature') ?>">
+            Déposer ma candidature <span aria-hidden="true">→</span>
+        </a>
+    </div>
+</section>
