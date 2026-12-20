@@ -146,11 +146,17 @@ un token opaque et un mot de passe hashé, sans compte utilisateur.
 ### Pipeline images
 
 `src/Service/Image/` génère à l'upload quatre variantes (`thumb` 320, `grid` 640,
-`content` 1200, `large` 2048) en AVIF, WebP et JPEG, plus un `lqip` inline. Règles :
+`content` 1200, `large` 2048) en JPEG, plus un WebP pour `large` seulement et un
+`lqip` inline. Règles :
 
 - **L'original n'est jamais servi** — il reste hors `webroot/`.
-- **AVIF conditionnel** : `function_exists('imageavif')` peut être faux sur le
-  mutualisé ; le flag `has_avif` par photo évite de référencer un fichier absent.
+- **Moteur Imagick**, avec repli sur GD si l'hébergeur ne l'a pas. Toujours passer
+  par `DerivativeGenerator::gestionnaire()` : il retire aussi les métadonnées, dont
+  la position GPS, qu'Imagick recopierait dans les images publiques.
+- **WebP conditionnel** : le flag `has_webp` par photo indique si `large` existe en
+  WebP. Ne jamais proposer de WebP pour les autres tailles, les fichiers n'existent pas.
+- **Pas d'AVIF** : il pesait plus que le WebP à réglage égal. La colonne `has_avif`
+  subsiste en base mais n'est plus lue à l'affichage.
 - Génération **synchrone**, une photo par requête HTTP : pas de worker sur mutualisé.
 - `unlink()` toujours précédé de `file_exists()`.
 - Upload validé : type MIME réel, extension, taille et dimensions maximales.
@@ -184,5 +190,5 @@ de s'en servir : une page reste lisible si le CDN ne répond pas.
 - Ne pas réintroduire npm, un bundler ou des modules ES : c'est la contrainte 1.
 - Monter une version de bibliothèque = éditer `AssetsHelper::LIBS`, et rien d'autre.
 - Décrire précisément ce qui n'a pas pu être vérifié : la version exacte du MySQL de
-  prod, la présence d'AVIF dans le GD de l'hébergeur, la réécriture Apache, l'envoi
-  SMTP réel et le rendu effectif des assets CDN ne sont pas testables ici.
+  prod, la présence d'Imagick chez l'hébergeur, la réécriture Apache, l'envoi SMTP
+  réel et le rendu effectif des assets CDN ne sont pas testables ici.
