@@ -16,6 +16,7 @@
  * @var bool $peutAdministrer
  * @var bool $participe
  * @var int $maxPhotosMembre
+ * @var string $saisiePosts Liens refusés à l'envoi précédent.
  * @var bool $peutMettreEnFavori
  * @var list<int> $favoris
  */
@@ -98,6 +99,7 @@ $this->append('script', $this->Assets->moodboard());
         'moodboard' => $moodboard,
         'maxPhotosMembre' => $maxPhotosMembre,
     ]) ?>
+    <?= $this->element('membre/gerer_posts_moodboard', compact('moodboard', 'saisiePosts')) ?>
 <?php endif; ?>
 
 <?php if (count($moodboard->photos) > 0 && ($peutGererPhotos || $peutMettreEnFavori)) : ?>

@@ -91,6 +91,7 @@ class MoodboardsController extends AppController
         $this->set('participe', $participe);
         $this->set('modelesSeances', $participe ? $this->modelesDesSeances($moodboard) : []);
         $this->set('maxPhotosMembre', self::MAX_PHOTOS_MEMBRE);
+        $this->set('saisiePosts', (string)$this->request->getSession()->consume('Moodboards.saisiePosts'));
         $this->set('peutMettreEnFavori', $this->Authorization->can($moodboard, 'mettreEnFavori'));
         $this->set('favoris', $this->favorisDuMembre((int)$moodboard->id));
         $this->set('title', $moodboard->titre);
@@ -449,6 +450,68 @@ class MoodboardsController extends AppController
             true,
             (string)($resultat->photo->titre ?? __('Photo ajoutée')),
         );
+    }
+
+    /**
+     * Ajoute des posts Instagram, Facebook ou TikTok, par leurs liens.
+     *
+     * Même droit que pour les photos : qui alimente le moodboard en images
+     * l'alimente aussi en posts.
+     *
+     * @param string|null $id Identifiant du moodboard.
+     * @return \Cake\Http\Response|null
+     */
+    public function ajouterPosts(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $moodboard = $this->chargerMoodboard($id);
+        $this->Authorization->authorize($moodboard, 'gererPhotos');
+
+        /** @var \App\Model\Table\MoodboardsTable $moodboards */
+        $moodboards = $this->fetchTable('Moodboards');
+        $resultat = $moodboards->ajouterPosts((int)$moodboard->id, $this->request->getData('liens_posts'));
+
+        if (is_string($resultat)) {
+            $this->Flash->error($resultat);
+            // Rendue au formulaire : recoller dix liens pour une faute dans un
+            // seul serait décourageant.
+            $saisie = $this->request->getData('liens_posts');
+            $this->request->getSession()->write('Moodboards.saisiePosts', is_string($saisie) ? mb_substr($saisie, 0, 4000) : '');
+        } elseif ($resultat === 0) {
+            $this->Flash->info(__('Aucun nouveau post : collez un lien qui n\'est pas déjà dans le moodboard.'));
+        } else {
+            $this->Flash->success(__('{0} post(s) ajouté(s) au moodboard.', $resultat));
+        }
+
+        return $this->redirect(['action' => 'voir', $moodboard->id]);
+    }
+
+    /**
+     * Retire un post du moodboard.
+     *
+     * @param string|null $id Identifiant du moodboard.
+     * @param string|null $postId Identifiant du post.
+     * @return \Cake\Http\Response|null
+     */
+    public function retirerPost(?string $id = null, ?string $postId = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $moodboard = $this->chargerMoodboard($id);
+        $this->Authorization->authorize($moodboard, 'gererPhotos');
+
+        $posts = $this->fetchTable('MoodboardPosts');
+        $post = $posts->find()->where(['id' => (int)$postId, 'moodboard_id' => $moodboard->id])->first();
+
+        if ($post === null) {
+            throw new NotFoundException();
+        }
+
+        $posts->deleteOrFail($post);
+        $this->Flash->success(__('Post retiré du moodboard.'));
+
+        return $this->redirect(['action' => 'voir', $moodboard->id]);
     }
 
     /**

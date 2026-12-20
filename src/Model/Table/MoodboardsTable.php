@@ -307,6 +307,71 @@ class MoodboardsTable extends Table
     }
 
     /**
+     * Ajoute des posts à la suite de ceux qui y sont déjà.
+     *
+     * Sans réécrire la liste, contrairement au formulaire complet : à plusieurs
+     * sur un moodboard, l'ajout de l'un n'efface pas celui de l'autre.
+     *
+     * @param int $moodboardId Identifiant du moodboard.
+     * @param mixed $saisie Liens, un par ligne.
+     * @return string|int Nombre de posts ajoutés, ou la raison du refus.
+     */
+    public function ajouterPosts(int $moodboardId, mixed $saisie): int|string
+    {
+        if (is_string($saisie)) {
+            $saisie = (new ResolveurLien())->resoudreListe($saisie, self::MAX_POSTS);
+        }
+
+        $refus = $this->verifierLiensPosts($saisie);
+
+        if ($refus !== true) {
+            return (string)$refus;
+        }
+
+        $presents = $this->MoodboardPosts->find()
+            ->where(['moodboard_id' => $moodboardId])
+            ->orderBy(['ordre' => 'ASC'])
+            ->all()
+            ->combine('adresse', 'ordre')
+            ->toArray();
+        $nouveaux = array_filter(
+            LienPost::lireListe($saisie)['posts'],
+            fn(LienPost $post): bool => !isset($presents[$post->adresse]),
+        );
+
+        if (count($presents) + count($nouveaux) > self::MAX_POSTS) {
+            return __('Un moodboard réunit {0} posts au plus.', self::MAX_POSTS);
+        }
+
+        $ordre = $presents === [] ? 0 : max($presents) + 1;
+        $lignes = [];
+
+        foreach ($nouveaux as $post) {
+            $lignes[] = $this->lignePost($moodboardId, $post, $ordre++);
+        }
+
+        $this->MoodboardPosts->saveManyOrFail($lignes);
+
+        return count($lignes);
+    }
+
+    /**
+     * @param int $moodboardId Identifiant du moodboard.
+     * @param \App\Service\Post\LienPost $post Post vérifié.
+     * @param int $ordre Rang dans le moodboard.
+     * @return \Cake\Datasource\EntityInterface
+     */
+    protected function lignePost(int $moodboardId, LienPost $post, int $ordre): EntityInterface
+    {
+        return $this->MoodboardPosts->newEmptyEntity()->patch([
+            'moodboard_id' => $moodboardId,
+            'reseau' => $post->reseau,
+            'adresse' => $post->adresse,
+            'ordre' => $ordre,
+        ], ['guard' => false]);
+    }
+
+    /**
      * @param \Cake\Datasource\EntityInterface $entity Moodboard enregistré.
      * @return void
      */
@@ -315,14 +380,7 @@ class MoodboardsTable extends Table
         $lignes = [];
 
         foreach (LienPost::lireListe((string)$entity->get('liens_posts'))['posts'] as $ordre => $post) {
-            $ligne = $this->MoodboardPosts->newEmptyEntity();
-            $ligne->patch([
-                'moodboard_id' => $entity->get('id'),
-                'reseau' => $post->reseau,
-                'adresse' => $post->adresse,
-                'ordre' => $ordre,
-            ], ['guard' => false]);
-            $lignes[] = $ligne;
+            $lignes[] = $this->lignePost((int)$entity->get('id'), $post, $ordre);
         }
 
         $this->MoodboardPosts->deleteAll(['moodboard_id' => $entity->get('id')]);

@@ -214,4 +214,67 @@ class PostsMoodboardTest extends TestCase
         $this->assertResponseContains('data-post="instagram"');
         $this->assertResponseNotContains('encore vide');
     }
+
+    /**
+     * Le destinataire d'une planche d'inspiration ne la modifie pas, mais il y
+     * ajoute ses posts comme ses photos.
+     *
+     * @return void
+     */
+    public function testLeDestinataireAjouteEtRetireDepuisLaPage(): void
+    {
+        $moi = $this->connecter(Role::Membre);
+        $moodboard = $this->creer(self::ADRESSES[0]);
+        $this->table('Moodboards')->updateAll(
+            ['destinataire_id' => $moi, 'type' => 'inspiration'],
+            ['id' => $moodboard->id],
+        );
+        $page = '/membre/moodboards/voir/' . $moodboard->id;
+        $ajout = '/membre/moodboards/ajouter-posts/' . $moodboard->id;
+
+        $this->get($page);
+        $this->assertResponseOk();
+        $this->assertResponseContains('/membre/moodboards/ajouter-posts/' . $moodboard->id);
+
+        // Déjà présent : ignoré. Les nouveaux passent à la suite.
+        $this->post($ajout, ['liens_posts' => implode("\r\n", self::ADRESSES)]);
+        $this->assertRedirect($page);
+        $this->assertSame(self::ADRESSES, $this->adresses($moodboard->id));
+
+        $this->post($ajout, ['liens_posts' => 'https://exemple.test/x']);
+        $this->assertFlashMessage('Ce lien n\'est pas un post Instagram, Facebook ou TikTok : https://exemple.test/x');
+        $this->assertSame(self::ADRESSES, $this->adresses($moodboard->id));
+
+        $dixDePlus = array_map(fn(int $i): string => 'https://www.instagram.com/p/abcde' . $i . '/', range(1, 10));
+        $this->post($ajout, ['liens_posts' => implode("\n", $dixDePlus)]);
+        $this->assertCount(3, $this->adresses($moodboard->id), 'Treize posts dépassent la limite.');
+
+        $post = $this->table('MoodboardPosts')->find()
+            ->where(['moodboard_id' => $moodboard->id, 'reseau' => 'tiktok'])->firstOrFail();
+        $autre = $this->creer('', $moi);
+        $this->post('/membre/moodboards/retirer-post/' . $autre->id . '/' . $post->id);
+        $this->assertResponseCode(404);
+        $this->post('/membre/moodboards/retirer-post/' . $moodboard->id . '/' . $post->id);
+        $this->assertRedirect($page);
+        $this->assertSame([self::ADRESSES[0], self::ADRESSES[2]], $this->adresses($moodboard->id));
+    }
+
+    /**
+     * Voir un moodboard public ne donne pas le droit d'y ajouter.
+     *
+     * @return void
+     */
+    public function testUnSimpleVisiteurNAjouteRien(): void
+    {
+        $this->connecter(Role::Membre);
+        $moodboard = $this->creer(self::ADRESSES[0]);
+        $this->table('Moodboards')->updateAll(['visibilite' => 'public'], ['id' => $moodboard->id]);
+
+        $this->get('/membre/moodboards/voir/' . $moodboard->id);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('ajouter-posts');
+        $this->post('/membre/moodboards/ajouter-posts/' . $moodboard->id, ['liens_posts' => self::ADRESSES[1]]);
+        $this->assertResponseCode(403);
+        $this->assertSame([self::ADRESSES[0]], $this->adresses($moodboard->id));
+    }
 }
