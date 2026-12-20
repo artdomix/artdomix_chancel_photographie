@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Model\Enum\PresentationSeries;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 
@@ -25,8 +26,34 @@ class AlbumsController extends AppController
             ->orderBy(['Albums.lft' => 'ASC'])
             ->all();
 
+        /** @var \App\Model\Table\ConfigTable $config */
+        $config = $this->fetchTable('Config');
+
         $this->set(compact('albums'));
+        $this->set('presentation', $config->presentationPortfolio());
         $this->set('title', 'Albums');
+    }
+
+    /**
+     * Enregistre la présentation des séries sur `/portfolio`.
+     *
+     * @return \Cake\Http\Response|null
+     */
+    public function presentation(): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        /** @var \App\Model\Table\ConfigTable $config */
+        $config = $this->fetchTable('Config');
+        $choix = PresentationSeries::tryFrom((string)$this->request->getData('presentation'));
+
+        if ($choix !== null && $config->definirPresentationPortfolio($choix)) {
+            $this->Flash->success(__('Page portfolio : {0}.', $choix->label()));
+        } else {
+            $this->Flash->error(__("La présentation n'a pas pu être enregistrée."));
+        }
+
+        return $this->redirect(['action' => 'index']);
     }
 
     /**
@@ -73,6 +100,8 @@ class AlbumsController extends AppController
             $parents->where(['Albums.id !=' => $album->id]);
         }
 
+        // Sans album enfant, il n'y a pas de liste de séries à présenter.
+        $this->set('aEnfants', !$album->isNew() && $albums->exists(['parent_id' => $album->id]));
         $this->set('album', $album);
         $this->set('parents', $parents->toArray());
         $this->set('title', $album->isNew() ? 'Nouvel album' : 'Modifier un album');

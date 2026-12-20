@@ -15,6 +15,7 @@ use Cake\ORM\Entity;
  * @property string|null $description
  * @property \App\Model\Enum\EnteteAlbum $entete
  * @property \App\Model\Enum\PresentationAlbum $presentation
+ * @property \App\Model\Enum\PresentationSeries $presentation_series
  * @property int $colonnes
  * @property \App\Model\Enum\SurvolPhoto $survol
  * @property \App\Model\Enum\ApparitionPhoto $apparition
@@ -52,6 +53,7 @@ class Album extends Entity
         'description' => true,
         'entete' => true,
         'presentation' => true,
+        'presentation_series' => true,
         'colonnes' => true,
         'survol' => true,
         'apparition' => true,

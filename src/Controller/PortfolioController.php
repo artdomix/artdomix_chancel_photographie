@@ -64,7 +64,11 @@ class PortfolioController extends AppController
             ->contain(['CoverPhotos'])
             ->all();
 
+        /** @var \App\Model\Table\ConfigTable $config */
+        $config = $this->fetchTable('Config');
+
         $this->set(compact('albums'));
+        $this->set('presentation', $config->presentationPortfolio());
         $this->set('title', 'Portfolio — Chancel Photographie');
     }
 
@@ -132,7 +136,33 @@ class PortfolioController extends AppController
                 'apparition' => $album->apparition->value,
             ]);
             $this->render('/element/grille_photos');
+
+            return;
         }
+
+        $this->set('seriePrecedente', $this->serieVoisine($album, false));
+        $this->set('serieSuivante', $this->serieVoisine($album, true));
+    }
+
+    /**
+     * Série publique voisine, parmi celles du même album parent et dans l'ordre
+     * de l'arbre.
+     *
+     * @param \App\Model\Entity\Album $album Série affichée.
+     * @param bool $apres Vrai pour la suivante, faux pour la précédente.
+     * @return \App\Model\Entity\Album|null
+     */
+    protected function serieVoisine(Album $album, bool $apres): ?Album
+    {
+        /** @var \App\Model\Entity\Album|null */
+        return $this->Albums->find('publics')
+            ->where([
+                'Albums.parent_id IS' => $album->parent_id,
+                'Albums.lft ' . ($apres ? '>' : '<') => $album->lft,
+            ])
+            ->contain(['CoverPhotos'])
+            ->orderBy(['Albums.lft' => $apres ? 'ASC' : 'DESC'])
+            ->first();
     }
 
     /**

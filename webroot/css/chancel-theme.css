@@ -368,6 +368,34 @@
         transform: scale(1.045);
     }
 
+    /*
+     * Liste interactive des séries : les couvertures sont superposées à droite
+     * et seule celle du nom survolé, ou atteint au clavier, se montre. Au repos,
+     * c'est la première : le cadre n'est jamais vide.
+     */
+    @media (min-width: 48rem) {
+        .series-liste-image {
+            opacity: 0;
+            transition: opacity 0.5s var(--ease-doux);
+        }
+
+        .series-liste a:hover .series-liste-image,
+        .series-liste:not(:hover) a:focus-visible .series-liste-image,
+        .series-liste:not(:hover):not(:focus-within) li:first-child .series-liste-image {
+            opacity: 1;
+        }
+    }
+
+    /* Le carrousel va d'un bord à l'autre de l'écran, mais sa première carte
+       s'aligne sur le contenu de la page. */
+    .series-carrousel {
+        --retrait: max(clamp(1.25rem, 4.5vw, 4rem), calc((100vw - 90rem) / 2 + 4rem));
+        padding-inline: var(--retrait);
+        scroll-padding-inline: var(--retrait);
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-trait) transparent;
+    }
+
     /* Champs de formulaire. */
     .etiquette {
         display: block;

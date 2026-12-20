@@ -2,8 +2,10 @@
 /**
  * @var \App\View\AppView $this
  * @var iterable $albums
+ * @var \App\Model\Enum\PresentationSeries $presentation Celle de la page `/portfolio`.
  */
 
+use App\Model\Enum\PresentationSeries;
 use App\Model\Enum\VisibiliteAlbum;
 
 /**
@@ -82,6 +84,31 @@ $brancher = function (iterable $noeuds, int $profondeur = 0) use (&$brancher): s
         Aucun album. Créez-en un pour commencer à organiser le portfolio.
     </p>
 <?php else : ?>
+    <details class="mb-8 max-w-3xl border border-white/10 bg-noir-carte p-5">
+        <summary class="cursor-pointer text-sm">
+            Page portfolio : <span class="text-corail"><?= h($presentation->label()) ?></span>
+            <span class="text-gris">— changer la présentation</span>
+        </summary>
+        <?= $this->Form->create(['schema' => [], 'defaults' => ['presentation' => $presentation->value]], [
+            'url' => ['action' => 'presentation'],
+            'class' => 'mt-5 space-y-5',
+        ]) ?>
+            <?= $this->element('choix_decrits', [
+                'champ' => 'presentation',
+                'legende' => 'Séries de la page portfolio',
+                'aide' => 'Ne concerne que les albums sans parent. Les autres listes se règlent dans chaque album.',
+                'cas' => PresentationSeries::cases(),
+            ]) ?>
+            <div class="flex items-center gap-6">
+                <?= $this->Form->button('Enregistrer', [
+                    'class' => 'bg-corail px-6 py-2 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre',
+                ]) ?>
+                <a class="lien-souligne text-sm" target="_blank" rel="noopener"
+                   href="<?= $this->Url->build('/portfolio') ?>">Voir la page</a>
+            </div>
+        <?= $this->Form->end() ?>
+    </details>
+
     <ul class="max-w-3xl">
         <?= $brancher($albums) ?>
     </ul>

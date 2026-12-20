@@ -11,6 +11,8 @@
  * @var iterable $sousAlbums
  * @var iterable $photos
  * @var iterable $ancetres
+ * @var \App\Model\Entity\Album|null $seriePrecedente
+ * @var \App\Model\Entity\Album|null $serieSuivante
  */
 
 use App\Model\Enum\EnteteAlbum;
@@ -162,25 +164,17 @@ if ($presentation->estScene()) {
 <?php endif; ?>
 
 <?php if ($aSousAlbums) : ?>
-    <?php
-    // Séries d'une rubrique, en cartes comme sur la page du portfolio : l'URL
-    // garde le chemin de la rubrique, que reprend le fil d'Ariane.
-    ?>
-    <section class="conteneur pb-24 md:pb-36 <?= $aPropos || $entete === EnteteAlbum::Partage ? '' : 'pt-16' ?>"
+    <section class="pb-24 md:pb-36 <?= $aPropos || $entete === EnteteAlbum::Partage ? '' : 'pt-16' ?>"
              aria-labelledby="titre-series">
-        <div class="mb-14 md:mb-20">
+        <div class="conteneur mb-14 md:mb-20">
             <p class="surtitre mb-5" data-anim><?= h($album->nom) ?></p>
             <h2 id="titre-series" class="titre-section" data-anim="mots">Séries</h2>
         </div>
-        <div data-anim="grille" class="grid gap-x-10 gap-y-16 md:grid-cols-2 lg:gap-x-20">
-            <?php foreach ($sousAlbums as $rang => $sous) : ?>
-                <?= $this->element('carte_serie', [
-                    'album' => $sous,
-                    'rang' => $rang,
-                    'url' => '/portfolio' . $chemin . '/' . $sous->slug,
-                ]) ?>
-            <?php endforeach; ?>
-        </div>
+        <?= $this->element('liste_series', [
+            'series' => $sousAlbums,
+            'presentation' => $album->presentation_series,
+            'base' => '/portfolio' . $chemin,
+        ]) ?>
     </section>
 <?php endif; ?>
 
@@ -214,3 +208,10 @@ if ($presentation->estScene()) {
         ]) ?>
     </section>
 <?php endif; ?>
+
+<?= $this->element('navigation_series', [
+    'precedente' => $seriePrecedente,
+    'suivante' => $serieSuivante,
+    // Le chemin de la série, sans son dernier segment.
+    'base' => '/portfolio' . substr($chemin, 0, -strlen('/' . $album->slug)),
+]) ?>

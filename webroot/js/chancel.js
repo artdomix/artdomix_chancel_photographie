@@ -1065,6 +1065,47 @@
         }
     }
 
+    // ----------------------------------------------------------- carrousel
+
+    /**
+     * Flèches d'un carrousel de séries. La piste défile sans elles, au doigt, au
+     * clavier ou à la molette : elles ne paraissent que si le script est là et
+     * qu'il y a de quoi défiler.
+     */
+    function initCarrousels(racine) {
+        chaque((racine || document).querySelectorAll('[data-carrousel]:not([data-carrousel-pret])'), function (bloc) {
+            var piste = bloc.querySelector('[data-carrousel-piste]');
+            var fleches = bloc.querySelector('[data-carrousel-fleches]');
+            var boutons = bloc.querySelectorAll('[data-carrousel-pas]');
+
+            bloc.setAttribute('data-carrousel-pret', '');
+
+            function mettreAJour() {
+                var reste = piste.scrollWidth - piste.clientWidth;
+
+                fleches.hidden = reste <= 1;
+                boutons[0].disabled = piste.scrollLeft <= 1;
+                boutons[1].disabled = piste.scrollLeft >= reste - 1;
+            }
+
+            chaque(boutons, function (bouton) {
+                bouton.addEventListener('click', function () {
+                    var carte = piste.firstElementChild;
+                    var ecart = parseFloat(window.getComputedStyle(piste).columnGap) || 0;
+
+                    piste.scrollBy({
+                        left: Number(bouton.dataset.carrouselPas) * (carte.offsetWidth + ecart),
+                        behavior: reduit ? 'auto' : 'smooth',
+                    });
+                });
+            });
+
+            piste.addEventListener('scroll', mettreAJour, { passive: true });
+            window.addEventListener('resize', mettreAJour);
+            mettreAJour();
+        });
+    }
+
     // ----------------------------------------------------------- démarrage
 
     function demarrer() {
@@ -1076,6 +1117,7 @@
         initAnimations();
         initLightbox();
         initVideos();
+        initCarrousels();
         initCopie();
     }
 

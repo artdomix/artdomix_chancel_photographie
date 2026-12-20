@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Controller;
 
 use App\Model\Enum\EnteteAlbum;
 use App\Model\Enum\PresentationAlbum;
+use App\Model\Enum\PresentationSeries;
 use App\Model\Enum\Role;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
@@ -200,6 +201,8 @@ class PresentationAlbumTest extends TestCase
         $this->assertResponseContains('name="presentation"');
         $this->assertResponseContains(PresentationAlbum::Metro->description());
         $this->assertResponseContains('name="entete"');
+        // Sans album enfant, la présentation des séries n'a pas d'objet.
+        $this->assertResponseNotContains('name="presentation_series"');
 
         $this->enableCsrfToken();
         $this->enableSecurityToken();
@@ -246,6 +249,166 @@ class PresentationAlbumTest extends TestCase
         $this->assertResponseContains('id="titre-series"');
         $this->assertResponseContains('href="/portfolio/' . $rubrique->slug . '/' . $this->slugAlbum . '"');
         $this->assertResponseNotContains('Aucune photo pour l');
+    }
+
+    /**
+     * @return array<string, array{\App\Model\Enum\PresentationSeries, string}>
+     */
+    public static function presentationsDeSeries(): array
+    {
+        return [
+            'cartes' => [PresentationSeries::Cartes, 'md:mt-32'],
+            'grille' => [PresentationSeries::Grille, 'aspect-[4/3]'],
+            'superposee' => [PresentationSeries::Superposee, 'sm:row-span-2'],
+            'liste' => [PresentationSeries::Liste, 'series-liste-image'],
+            'alternee' => [PresentationSeries::Alternee, 'md:order-2'],
+            'carrousel' => [PresentationSeries::Carrousel, 'data-carrousel-piste'],
+            'plein-ecran' => [PresentationSeries::PleinEcran, '02 / 02'],
+        ];
+    }
+
+    /**
+     * Le choix paraît dans l'admin dès que l'album a un enfant, et chaque
+     * présentation mène à toutes les séries publiques, même sans couverture.
+     *
+     * @param \App\Model\Enum\PresentationSeries $presentation Présentation choisie.
+     * @param string $marque Fragment propre à cette présentation.
+     * @return void
+     */
+    #[DataProvider('presentationsDeSeries')]
+    public function testChaquePresentationDeSeries(PresentationSeries $presentation, string $marque): void
+    {
+        $albums = TableRegistry::getTableLocator()->get('Albums');
+        $rubrique = $albums->saveOrFail($albums->newEntity([
+            'nom' => self::ALBUM . ' rubrique', 'visibilite' => 'public', 'actif' => true,
+        ]));
+        $serie = $albums->get($this->idAlbum);
+        $serie->parent_id = $rubrique->id;
+        $albums->saveOrFail($serie);
+
+        foreach (['sans couverture' => 'public', 'secrète' => 'prive'] as $nom => $visibilite) {
+            $albums->saveOrFail($albums->newEntity([
+                'nom' => self::ALBUM . ' ' . $nom,
+                'visibilite' => $visibilite,
+                'actif' => true,
+                'parent_id' => $rubrique->id,
+            ]));
+        }
+
+        $users = TableRegistry::getTableLocator()->get('Users');
+        $admin = $users->newEntity([
+            'email' => self::EMAIL_ADMIN, 'password' => 'mot-de-passe-de-test-1', 'nom' => 'Admin',
+        ]);
+        $admin->role = Role::Admin;
+        $users->saveOrFail($admin);
+        $this->session(['Auth' => $users->get($admin->id)]);
+        $this->enableCsrfToken();
+        $this->enableSecurityToken();
+
+        $this->get('/admin/albums/modifier/' . $rubrique->id);
+        $this->assertResponseContains('name="presentation_series"');
+        $this->assertResponseContains(h($presentation->description()));
+
+        $this->post('/admin/albums/modifier/' . $rubrique->id, [
+            'nom' => $rubrique->nom,
+            'presentation_series' => $presentation->value,
+        ]);
+        $this->assertRedirect();
+
+        $this->get('/portfolio/' . $rubrique->slug);
+        $this->assertResponseOk();
+        $this->assertResponseContains($marque);
+        $this->assertResponseContains('href="/portfolio/' . $rubrique->slug . '/' . $this->slugAlbum . '"');
+        $this->assertResponseContains(self::ALBUM . ' sans couverture');
+        $this->assertResponseNotContains('secrète');
+    }
+
+    /**
+     * La page `/portfolio` suit le choix fait en haut de la liste des albums ;
+     * une valeur inconnue redonne la page d'origine.
+     *
+     * @return void
+     */
+    public function testLaPagePortfolioSuitSonReglage(): void
+    {
+        $users = TableRegistry::getTableLocator()->get('Users');
+        $admin = $users->newEntity([
+            'email' => self::EMAIL_ADMIN, 'password' => 'mot-de-passe-de-test-1', 'nom' => 'Admin',
+        ]);
+        $admin->role = Role::Admin;
+        $users->saveOrFail($admin);
+        $this->session(['Auth' => $users->get($admin->id)]);
+        $this->enableCsrfToken();
+        $this->enableSecurityToken();
+
+        $this->get('/admin/albums');
+        $this->assertResponseOk();
+        $this->assertResponseRegExp('#value="cartes"[^>]*checked#');
+
+        foreach (self::presentationsDeSeries() as [$presentation, $marque]) {
+            $this->post('/admin/albums/presentation', ['presentation' => $presentation->value]);
+            $this->assertRedirect('/admin/albums');
+
+            $this->get('/portfolio');
+            $this->assertResponseOk();
+            $this->assertResponseContains('href="/portfolio/' . $this->slugAlbum . '"');
+
+            // Ces marques-là supposent deux séries, or la page n'en a qu'une ici.
+            if (
+                !in_array($presentation, [
+                PresentationSeries::Cartes, PresentationSeries::Alternee, PresentationSeries::PleinEcran,
+                ], true)
+            ) {
+                $this->assertResponseContains($marque);
+            }
+        }
+
+        $this->post('/admin/albums/presentation', ['presentation' => 'inconnue']);
+        $config = TableRegistry::getTableLocator()->get('Config');
+        $this->assertSame(PresentationSeries::PleinEcran, $config->presentationPortfolio());
+
+        $config->updateAll(['valeur' => 'n importe quoi'], ['cle' => 'portfolio.presentation']);
+        $this->assertSame(PresentationSeries::Cartes, $config->presentationPortfolio());
+    }
+
+    /**
+     * Les liens de fin de série suivent l'ordre du photographe, sautent les
+     * albums privés et s'arrêtent aux extrémités.
+     *
+     * @return void
+     */
+    public function testUneSerieMeneASesVoisines(): void
+    {
+        $albums = TableRegistry::getTableLocator()->get('Albums');
+        $rubrique = $albums->saveOrFail($albums->newEntity([
+            'nom' => self::ALBUM . ' rubrique', 'visibilite' => 'public', 'actif' => true,
+        ]));
+        $slugs = [];
+
+        foreach (['a' => 'public', 'b' => 'prive', 'c' => 'public', 'd' => 'public'] as $nom => $visibilite) {
+            $slugs[$nom] = $albums->saveOrFail($albums->newEntity([
+                'nom' => self::ALBUM . ' voisine ' . $nom,
+                'visibilite' => $visibilite,
+                'actif' => true,
+                'parent_id' => $rubrique->id,
+            ]))->slug;
+        }
+
+        $base = '/portfolio/' . $rubrique->slug . '/';
+        $lien = fn(string $rel, string $nom): string => sprintf('#rel="%s"\s+href="%s"#', $rel, $base . $slugs[$nom]);
+
+        $this->get($base . $slugs['c']);
+        $this->assertResponseOk();
+        $this->assertResponseRegExp($lien('prev', 'a'));
+        $this->assertResponseRegExp($lien('next', 'd'));
+        $this->assertResponseNotContains($slugs['b']);
+
+        $this->get($base . $slugs['a']);
+        $this->assertResponseNotContains('rel="prev"');
+        $this->assertResponseRegExp($lien('next', 'c'));
+
+        $this->get($base . $slugs['d']);
+        $this->assertResponseNotContains('rel="next"');
     }
 
     /**
@@ -327,6 +490,7 @@ class PresentationAlbumTest extends TestCase
         $locator = TableRegistry::getTableLocator();
         $locator->get('Albums')->deleteAll(['nom IN' => [self::ALBUM, self::ALBUM . ' rubrique']]);
         $locator->get('Photos')->deleteAll(['fichier LIKE' => self::PREFIXE . '%']);
+        $locator->get('Config')->deleteAll(['cle' => 'portfolio.presentation']);
         $locator->get('Users')->deleteAll(['email' => self::EMAIL_ADMIN]);
     }
 }

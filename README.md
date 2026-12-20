@@ -346,6 +346,9 @@ Chaque album se règle dans Administration → **Albums**, rubrique
 - **ouverture de la page** : couverture encadrée, couverture plein écran, écran
   partagé ou version sobre. Sans photo de couverture, la page s'ouvre toujours
   en version sobre ;
+- **liste des albums enfants**, proposée seulement si l'album en a : cartes
+  décalées, grille alignée, titres sur l'image, liste interactive (la couverture
+  apparaît au survol du nom), rangées alternées, carrousel ou plein écran ;
 - **mise en page des photos** : quatre grilles (mosaïque en colonnes, grille
   régulière recadrée en 4:5, grille métro, rangées justifiées) qui se chargent
   au fil du défilement, et trois scènes qui montrent la série d'un seul tenant
@@ -354,6 +357,11 @@ Chaque album se règle dans Administration → **Albums**, rubrique
   mobile), **effet au survol** (zoom, voile, noir et blanc, inclinaison en
   relief, aucun) et **apparition** (fondu, depuis la gauche ou la droite,
   rideau, bascule, zoom, aucune).
+
+La page `/portfolio` a le même choix que la liste des albums enfants, en haut de
+Administration → **Albums** (réglage `portfolio.presentation`). En bas de chaque
+album, deux liens mènent à la série précédente et à la suivante du même parent,
+dans l'ordre des albums.
 
 Les valeurs par défaut redonnent la page d'origine. Les recadrages ne touchent
 que les vignettes : la lightbox et la fiche montrent la photo entière.

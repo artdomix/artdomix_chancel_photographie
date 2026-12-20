@@ -2,6 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var iterable $albums
+ * @var \App\Model\Enum\PresentationSeries $presentation
  */
 ?>
 <?= $this->Seo->partage(['titre' => 'Portfolio — Chancel Photographie']) ?>
@@ -12,14 +13,16 @@
     'chapo' => 'Chaque série rassemble des images pensées ensemble : un lieu, une personne, une lumière.',
 ]) ?>
 
-<section class="conteneur pb-8">
+<section class="pb-8">
     <?php if (count($albums) === 0) : ?>
-        <p class="rounded-[var(--radius-carte)] bg-fond-doux py-16 text-center text-encre-douce">Aucune série publiée pour l'instant.</p>
-    <?php else : ?>
-        <div data-anim="grille" class="grid gap-x-10 gap-y-16 md:grid-cols-2 lg:gap-x-20">
-            <?php foreach ($albums as $rang => $album) : ?>
-                <?= $this->element('carte_serie', compact('album', 'rang')) ?>
-            <?php endforeach; ?>
+        <div class="conteneur">
+            <p class="rounded-[var(--radius-carte)] bg-fond-doux py-16 text-center text-encre-douce">Aucune série publiée pour l'instant.</p>
         </div>
+    <?php else : ?>
+        <?= $this->element('liste_series', [
+            'series' => $albums,
+            'presentation' => $presentation,
+            'base' => '/portfolio',
+        ]) ?>
     <?php endif; ?>
 </section>

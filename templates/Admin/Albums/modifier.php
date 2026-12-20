@@ -3,6 +3,7 @@
 use App\Model\Enum\ApparitionPhoto;
 use App\Model\Enum\EnteteAlbum;
 use App\Model\Enum\PresentationAlbum;
+use App\Model\Enum\PresentationSeries;
 use App\Model\Enum\SurvolPhoto;
 use App\Model\Enum\VisibiliteAlbum;
 
@@ -10,6 +11,7 @@ use App\Model\Enum\VisibiliteAlbum;
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Album $album
  * @var array $parents
+ * @var bool $aEnfants L'album a-t-il des albums enfants ?
  */
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail';
@@ -74,6 +76,15 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-cor
             'aide' => 'Sans photo de couverture, la page s\'ouvre toujours en version sobre.',
             'cas' => EnteteAlbum::cases(),
         ]) ?>
+
+        <?php if ($aEnfants) : ?>
+            <?= $this->element('choix_decrits', [
+                'champ' => 'presentation_series',
+                'legende' => 'Liste des albums enfants',
+                'aide' => 'Seuls les albums enfants publics et en ligne y paraissent.',
+                'cas' => PresentationSeries::cases(),
+            ]) ?>
+        <?php endif; ?>
 
         <?= $this->element('choix_decrits', [
             'champ' => 'presentation',

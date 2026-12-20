@@ -6,6 +6,7 @@ namespace App\Model\Table;
 use App\Model\Enum\ApparitionPhoto;
 use App\Model\Enum\EnteteAlbum;
 use App\Model\Enum\PresentationAlbum;
+use App\Model\Enum\PresentationSeries;
 use App\Model\Enum\SurvolPhoto;
 use App\Model\Enum\VisibiliteAlbum;
 use Cake\Database\Type\EnumType;
@@ -60,6 +61,7 @@ class AlbumsTable extends Table
         $this->getSchema()->setColumnType('visibilite', EnumType::from(VisibiliteAlbum::class));
         $this->getSchema()->setColumnType('entete', EnumType::from(EnteteAlbum::class));
         $this->getSchema()->setColumnType('presentation', EnumType::from(PresentationAlbum::class));
+        $this->getSchema()->setColumnType('presentation_series', EnumType::from(PresentationSeries::class));
         $this->getSchema()->setColumnType('survol', EnumType::from(SurvolPhoto::class));
         $this->getSchema()->setColumnType('apparition', EnumType::from(ApparitionPhoto::class));
 
@@ -131,6 +133,10 @@ class AlbumsTable extends Table
         $validator
             ->enum('presentation', PresentationAlbum::class)
             ->notEmptyString('presentation');
+
+        $validator
+            ->enum('presentation_series', PresentationSeries::class)
+            ->notEmptyString('presentation_series');
 
         // Au-delà de cinq colonnes, les photos deviendraient des timbres-poste.
         $validator

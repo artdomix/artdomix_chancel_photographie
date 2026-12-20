@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Enum\PresentationSeries;
 use App\Model\Enum\TypeConfig;
 use Cake\Database\Type\EnumType;
 use Cake\ORM\RulesChecker;
@@ -29,6 +30,12 @@ use Cake\Validation\Validator;
  */
 class ConfigTable extends Table
 {
+    /**
+     * Présentation de la page d'accueil du portfolio. Elle n'appartient à aucun
+     * album : c'est un réglage du site.
+     */
+    protected const CLE_PORTFOLIO = 'portfolio.presentation';
+
     /**
      * Initialize method
      *
@@ -83,6 +90,39 @@ class ConfigTable extends Table
             ->notEmptyString('type');
 
         return $validator;
+    }
+
+    /**
+     * Présentation des séries sur `/portfolio`.
+     *
+     * Une valeur absente ou inconnue — la clé est aussi modifiable à la main
+     * dans les réglages — redonne la page d'origine.
+     *
+     * @return \App\Model\Enum\PresentationSeries
+     */
+    public function presentationPortfolio(): PresentationSeries
+    {
+        /** @var \App\Model\Entity\Config|null $reglage */
+        $reglage = $this->find()->where(['cle' => self::CLE_PORTFOLIO])->first();
+
+        return PresentationSeries::tryFrom(trim((string)$reglage?->valeur)) ?? PresentationSeries::Cartes;
+    }
+
+    /**
+     * @param \App\Model\Enum\PresentationSeries $presentation Présentation choisie.
+     * @return bool
+     */
+    public function definirPresentationPortfolio(PresentationSeries $presentation): bool
+    {
+        $reglage = $this->find()->where(['cle' => self::CLE_PORTFOLIO])->first()
+            ?? $this->newEntity([
+                'cle' => self::CLE_PORTFOLIO,
+                'libelle' => 'Présentation de la page portfolio (se choisit dans Albums)',
+                'type' => TypeConfig::Texte->value,
+            ]);
+        $reglage->set('valeur', $presentation->value);
+
+        return (bool)$this->save($reglage);
     }
 
     /**
