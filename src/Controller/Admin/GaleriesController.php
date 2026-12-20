@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Mailer\GalerieMailer;
+use App\Model\Entity\Galerie;
+use App\Model\Enum\EtapeGalerie;
 use App\Model\Enum\Role;
+use App\Service\Galerie\PhotosFinales;
 use App\Service\Notification\Notifieur;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
@@ -82,6 +85,10 @@ class GaleriesController extends AppController
         $this->set('galerie', $galerie);
         $this->set('clients', $this->fetchTable('Users')->find('list', valueField: 'email')
             ->where(['role' => Role::Membre, 'actif' => true])->toArray());
+        $this->set('etapes', EtapeGalerie::options());
+        $this->set('seances', $this->fetchTable('Shootings')->find('list')
+            ->orderBy(['Shootings.date_shooting' => 'DESC', 'Shootings.titre' => 'ASC'])
+            ->toArray());
         $this->set('title', $id === null ? 'Nouvelle galerie' : 'Modifier une galerie');
 
         return null;
@@ -116,7 +123,88 @@ class GaleriesController extends AppController
             ->all();
 
         $this->set(compact('galerie', 'photos'));
+        $this->set('finale', (new PhotosFinales())->existante($galerie));
         $this->set('title', 'Favoris — ' . $galerie->nom);
+    }
+
+    /**
+     * Crée la galerie des photos finales à partir de la sélection.
+     *
+     * @param string|null $id Identifiant de la galerie d'épreuves.
+     * @return \Cake\Http\Response|null
+     */
+    public function creerFinale(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $galerie = $this->charger($id);
+        $finales = new PhotosFinales();
+        $existante = $finales->existante($galerie);
+
+        if ($existante !== null) {
+            $this->Flash->info(__('La galerie des photos finales existe déjà.'));
+
+            return $this->redirect(['action' => 'modifier', $existante->id]);
+        }
+
+        if ($galerie->etape !== EtapeGalerie::Epreuves || $finales->retenues($galerie) === []) {
+            $this->Flash->error(__('Il faut une galerie d\'épreuves avec au moins une photo retenue.'));
+
+            return $this->redirect(['action' => 'favoris', $galerie->id]);
+        }
+
+        $finale = $finales->creer($galerie);
+        $this->Flash->success(__(
+            'Galerie créée, hors ligne. Remplacez les épreuves par vos photos retouchées, puis mettez-la en ligne.',
+        ));
+
+        return $this->redirect(['action' => 'modifier', $finale->id]);
+    }
+
+    /**
+     * Rend la main au client sur une sélection déjà validée.
+     *
+     * @param string|null $id Identifiant de la galerie.
+     * @return \Cake\Http\Response|null
+     */
+    public function rouvrir(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $galerie = $this->charger($id);
+        $galerie->selection_validee_le = null;
+        $this->fetchTable('Galeries')->saveOrFail($galerie, ['associated' => []]);
+
+        if ($galerie->client !== null && $galerie->actif && !$galerie->estExpire()) {
+            (new Notifieur())->signaler(
+                $galerie->client,
+                __('Vous pouvez de nouveau modifier votre sélection : {0}', $galerie->nom),
+                '/membre/galeries/voir/' . $galerie->id,
+            );
+        }
+
+        $this->Flash->success(__('La sélection est de nouveau modifiable.'));
+
+        return $this->redirect(['action' => 'favoris', $galerie->id]);
+    }
+
+    /**
+     * @param string|null $id Identifiant de la galerie.
+     * @return \App\Model\Entity\Galerie
+     */
+    protected function charger(?string $id): Galerie
+    {
+        /** @var \App\Model\Entity\Galerie|null $galerie */
+        $galerie = $this->fetchTable('Galeries')->find()
+            ->where(['Galeries.id' => (int)$id])
+            ->contain(['Clients'])
+            ->first();
+
+        if ($galerie === null) {
+            throw new NotFoundException();
+        }
+
+        return $galerie;
     }
 
     /**
@@ -161,7 +249,9 @@ class GaleriesController extends AppController
             // Ajoutée aux nouveautés sans second courriel : celui de livraison part ici.
             (new Notifieur())->signaler(
                 $galerie->client,
-                __('Vos photos sont prêtes : {0}', $galerie->nom),
+                $galerie->etape === EtapeGalerie::Epreuves
+                    ? __('Vos épreuves sont à choisir : {0}', $galerie->nom)
+                    : __('Vos photos sont prêtes : {0}', $galerie->nom),
                 '/membre/galeries/voir/' . $galerie->id,
                 false,
             );

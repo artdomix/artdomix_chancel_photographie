@@ -35,6 +35,31 @@ class ShootingPolicy
     }
 
     /**
+     * Choisir, confirmer ou décliner une date. Une séance passée ne se discute plus.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Shooting $shooting Séance visée.
+     * @return bool
+     */
+    public function canRepondre(IdentityInterface $identite, Shooting $shooting): bool
+    {
+        return ($shooting->date_shooting === null || $shooting->estAVenir()) && $this->estLeModele($identite, $shooting);
+    }
+
+    /**
+     * Signer l'autorisation de diffusion et choisir ses photos : le modèle seul,
+     * jamais l'administrateur.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Shooting $shooting Séance visée.
+     * @return bool
+     */
+    public function canDecider(IdentityInterface $identite, Shooting $shooting): bool
+    {
+        return $this->estLeModele($identite, $shooting);
+    }
+
+    /**
      * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
      * @param \App\Model\Entity\Shooting $shooting Séance visée.
      * @return bool

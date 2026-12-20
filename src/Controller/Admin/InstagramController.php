@@ -6,9 +6,11 @@ namespace App\Controller\Admin;
 use App\Model\Entity\InstagramPublication;
 use App\Model\Enum\CadrageInstagram;
 use App\Model\Enum\StatutPublication;
+use App\Model\Enum\UsageDiffusion;
 use App\Model\Table\InstagramPublicationsTable;
 use App\Service\Association\AssociateurPhotos;
 use App\Service\Association\Liaison;
+use App\Service\Diffusion\AccordsDiffusion;
 use App\Service\Instagram\ClientInstagram;
 use App\Service\Instagram\ConfigurationInstagram;
 use App\Service\Instagram\InstagramException;
@@ -388,6 +390,10 @@ class InstagramController extends AppController
         $this->set([
             'publication' => $publication,
             'photos' => $photos,
+            'etatsDiffusion' => (new AccordsDiffusion())->etats(
+                array_map(fn($photo): int => $photo->id, $photos),
+                UsageDiffusion::Reseaux,
+            ),
             'ratio' => PreparateurImage::ratioCible($photos),
             'cadrages' => CadrageInstagram::options(),
             'problemes' => $this->configuration->problemes(),

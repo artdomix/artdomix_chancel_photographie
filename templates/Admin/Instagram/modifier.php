@@ -3,6 +3,7 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\InstagramPublication $publication
  * @var list<\App\Model\Entity\Photo> $photos
+ * @var array<int, \App\Model\Enum\EtatDiffusion> $etatsDiffusion
  * @var float $ratio
  * @var array<string, string> $cadrages
  * @var list<string> $problemes
@@ -43,6 +44,8 @@ $legendeApercu = preg_replace(
         Dernier essai : <?= h($publication->erreur) ?>
     </p>
 <?php endif; ?>
+
+<?= $this->element('admin/alerte_diffusion', ['etats' => $etatsDiffusion, 'usage' => 'les réseaux sociaux']) ?>
 
 <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
     <div>

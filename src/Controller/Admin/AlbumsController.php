@@ -3,7 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Model\Entity\Album;
+use App\Model\Enum\EtatDiffusion;
 use App\Model\Enum\PresentationSeries;
+use App\Model\Enum\UsageDiffusion;
+use App\Model\Enum\VisibiliteAlbum;
+use App\Service\Diffusion\AccordsDiffusion;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 
@@ -84,6 +89,7 @@ class AlbumsController extends AppController
 
             if ($albums->save($album)) {
                 $this->Flash->success(__('Album enregistré.'));
+                $this->signalerRefus($album);
 
                 return $this->redirect(['action' => 'index']);
             }
@@ -102,11 +108,49 @@ class AlbumsController extends AppController
 
         // Sans album enfant, il n'y a pas de liste de séries à présenter.
         $this->set('aEnfants', !$album->isNew() && $albums->exists(['parent_id' => $album->id]));
+        $this->set('etatsDiffusion', $this->etatsDiffusion($album));
         $this->set('album', $album);
         $this->set('parents', $parents->toArray());
         $this->set('title', $album->isNew() ? 'Nouvel album' : 'Modifier un album');
 
         return null;
+    }
+
+    /**
+     * @param \App\Model\Entity\Album $album Album, photos chargées ou non.
+     * @return array<int, \App\Model\Enum\EtatDiffusion>
+     */
+    protected function etatsDiffusion(Album $album): array
+    {
+        $ids = array_map(fn($photo): int => $photo->id, $album->photos ?? []);
+
+        return (new AccordsDiffusion())->etats(array_values($ids), UsageDiffusion::Site);
+    }
+
+    /**
+     * Mettre un album en ligne montre toutes ses photos, y compris celles que
+     * leur modèle a refusées : c'est le moment de le dire.
+     *
+     * @param \App\Model\Entity\Album $album Album enregistré.
+     * @return void
+     */
+    protected function signalerRefus(Album $album): void
+    {
+        if (!$album->actif || $album->visibilite !== VisibiliteAlbum::Public) {
+            return;
+        }
+
+        $refusees = array_filter(
+            $this->etatsDiffusion($album),
+            fn(EtatDiffusion $etat): bool => $etat === EtatDiffusion::Refuse,
+        );
+
+        if ($refusees !== []) {
+            $this->Flash->warning(__(
+                'Cet album public contient {0} photo(s) refusée(s) par leur modèle. Voyez « Accords de diffusion ».',
+                count($refusees),
+            ));
+        }
     }
 
     /**

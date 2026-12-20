@@ -105,6 +105,7 @@ class BackOfficeTest extends TestCase
         'candidatures' => false,
         'retours' => false,
         'retours-galeries' => false,
+        'diffusions' => false,
         'modeles' => true,
         'shootings' => true,
         'messages' => false,

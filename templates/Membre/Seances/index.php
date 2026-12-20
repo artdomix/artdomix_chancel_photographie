@@ -35,6 +35,7 @@ $sections = [
                                         $seance->lieu,
                                     ]))) ?>
                                 </span>
+                                <span class="mt-1 block text-sm text-corail"><?= h($seance->etape->label()) ?></span>
                                 <?php
                                 $total = count($seance->shooting_taches);
                                 $faites = count(array_filter($seance->shooting_taches, fn($t): bool => $t->faite));

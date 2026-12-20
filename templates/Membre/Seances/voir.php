@@ -7,6 +7,8 @@
  * @var \App\Model\Entity\Moodboard|null $moodboard
  * @var bool $enLigne
  * @var bool $peutCocher
+ * @var bool $peutDecider
+ * @var bool $peutRepondre
  */
 
 $adresse = $seance->adresse_rdv ?: $seance->lieu;
@@ -20,11 +22,16 @@ $bouton = 'inline-block border border-corail px-5 py-3 font-display text-sm uppe
 <a class="lien-souligne text-sm text-gris" href="<?= $this->Url->build(['action' => 'index']) ?>">← Mes séances</a>
 <h1 class="mt-2 text-2xl md:text-4xl"><?= h($seance->titre) ?></h1>
 
+<?= $this->element('membre/suivi_seance', compact('seance', 'peutRepondre', 'bouton')) ?>
+
 <dl class="mt-8 grid gap-4 sm:grid-cols-2">
     <div class="border border-white/10 bg-noir-carte p-5">
         <dt class="text-sm text-gris">Quand</dt>
         <dd class="mt-1 text-lg">
             <?= h($seance->date_shooting?->format('d/m/Y') ?? 'Date à fixer') ?><?= $seance->heure_rdv !== null ? ' à ' . h($seance->heure_rdv->format('H:i')) : '' ?>
+            <?php if ($seance->estAVenir()) : ?>
+                <a class="lien-souligne mt-1 block text-sm" href="<?= $this->Url->build(['action' => 'agenda', $seance->id]) ?>">Ajouter à mon agenda</a>
+            <?php endif; ?>
         </dd>
     </div>
     <div class="border border-white/10 bg-noir-carte p-5">
@@ -58,6 +65,9 @@ $bouton = 'inline-block border border-corail px-5 py-3 font-display text-sm uppe
 <?php endforeach; ?>
 
 <div class="mt-10 flex flex-wrap gap-3">
+    <?php if ($peutDecider) : ?>
+        <a class="<?= $bouton ?>" href="<?= $this->Url->build(['controller' => 'Diffusion', 'action' => 'voir', $seance->id]) ?>">Diffusion de mes photos</a>
+    <?php endif; ?>
     <?php if ($moodboard !== null) : ?>
         <a class="<?= $bouton ?>" href="<?= $this->Url->build(['controller' => 'Moodboards', 'action' => 'voir', $moodboard->id]) ?>">Voir le moodboard</a>
     <?php endif; ?>

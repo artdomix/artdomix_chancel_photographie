@@ -135,6 +135,19 @@ class PhotoUploader
     }
 
     /**
+     * Photo en pleine définition, sans métadonnées.
+     *
+     * @param \App\Model\Entity\Photo $photo Photo concernée.
+     * @return string|null Contenu JPEG, ou null si l'original manque.
+     */
+    public function pleineTaille(Photo $photo): ?string
+    {
+        $original = $this->cheminOriginal($photo->fichier, (string)$photo->extension_origine);
+
+        return is_file($original) ? $this->generateur->pleineTaille($original) : null;
+    }
+
+    /**
      * @param string $nomBase Nom de base.
      * @param string $extension Extension de l'original.
      * @return string

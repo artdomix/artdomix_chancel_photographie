@@ -23,6 +23,7 @@ use Cake\ORM\Entity;
  * @property bool $majeur
  * @property \App\Model\Enum\StatutCandidature $statut
  * @property int|null $user_id
+ * @property int|null $shooting_id
  * @property string|null $ip
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime|null $modified

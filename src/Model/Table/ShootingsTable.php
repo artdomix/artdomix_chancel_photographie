@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Entity\Shooting;
+use ArrayObject;
+use Cake\Event\EventInterface;
 use Cake\I18n\Date;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
@@ -64,6 +67,17 @@ class ShootingsTable extends Table
         ]);
         $this->belongsTo('Moodboards', [
             'foreignKey' => 'moodboard_id',
+        ]);
+        $this->hasMany('Galeries', [
+            'foreignKey' => 'shooting_id',
+        ]);
+        $this->hasMany('Autorisations', [
+            'foreignKey' => 'shooting_id',
+            'sort' => ['Autorisations.id' => 'DESC'],
+        ]);
+        $this->hasMany('ShootingDates', [
+            'foreignKey' => 'shooting_id',
+            'sort' => ['ShootingDates.debut' => 'ASC'],
         ]);
         $this->hasMany('ShootingTaches', [
             'foreignKey' => 'shooting_id',
@@ -151,6 +165,30 @@ class ShootingsTable extends Table
         $rules->add($rules->existsIn(['moodboard_id'], 'Moodboards'), ['errorField' => 'moodboard_id']);
 
         return $rules;
+    }
+
+    /**
+     * Une séance déplacée n'est plus confirmée : le modèle a dit oui à l'ancienne
+     * date, pas à la nouvelle.
+     *
+     * @param \Cake\Event\EventInterface $event Événement.
+     * @param \App\Model\Entity\Shooting $seance Séance à enregistrer.
+     * @param \ArrayObject $options Options.
+     * @return void
+     */
+    public function beforeSave(EventInterface $event, Shooting $seance, ArrayObject $options): void
+    {
+        if ($seance->isNew() || $seance->isDirty('confirmee_le')) {
+            return;
+        }
+
+        foreach (['date_shooting' => 'Y-m-d', 'heure_rdv' => 'H:i'] as $champ => $format) {
+            if ($seance->getOriginal($champ)?->format($format) !== $seance->get($champ)?->format($format)) {
+                $seance->confirmee_le = null;
+                $seance->dates_declinees_le = null;
+                $seance->reponse_modele = null;
+            }
+        }
     }
 
     /**

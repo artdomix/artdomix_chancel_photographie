@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 use App\Model\Enum\Role;
 use App\Model\Enum\StatutCandidature;
 use App\Model\Enum\StatutPublication;
+use App\Service\Diffusion\AccordsDiffusion;
 use App\Service\Instagram\ConfigurationInstagram;
 
 /**
@@ -46,6 +47,7 @@ class TableauController extends AppController
                     ->where(['lu' => false])->count(),
                 'Modeles' => $this->fetchTable('Modeles')->find()
                     ->where(['proposition_le IS NOT' => null])->count(),
+                'Diffusions' => count((new AccordsDiffusion())->refuseesEnLigne()),
             ]),
             // Publiés sans relecture entre participants : c'est ici que le
             // photographe les voit passer.

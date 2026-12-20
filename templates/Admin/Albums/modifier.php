@@ -11,6 +11,7 @@ use App\Model\Enum\VisibiliteAlbum;
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Album $album
  * @var array $parents
+ * @var array<int, \App\Model\Enum\EtatDiffusion> $etatsDiffusion
  * @var bool $aEnfants L'album a-t-il des albums enfants ?
  */
 
@@ -33,6 +34,8 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-cor
         <span class="shrink-0 text-sm text-gris">Pas visible sur le site</span>
     <?php endif; ?>
 </div>
+
+<?= $this->element('admin/alerte_diffusion', ['etats' => $etatsDiffusion, 'usage' => 'le site']) ?>
 
 <?= $this->Form->create($album, ['class' => 'max-w-xl space-y-5']) ?>
     <?= $this->Form->control('nom', ['label' => ['class' => 'mb-2 block text-sm text-gris'], 'class' => $champ]) ?>

@@ -168,7 +168,7 @@ class GaleriesController extends AppController
             throw new NotFoundException();
         }
 
-        if (!$galerie->telechargement_actif) {
+        if (!$galerie->telechargeable()) {
             throw new NotFoundException();
         }
 

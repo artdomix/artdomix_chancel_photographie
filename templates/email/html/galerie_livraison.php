@@ -6,11 +6,14 @@
  * @var string $lien
  */
 
+use App\Model\Enum\EtapeGalerie;
+
+$epreuves = $galerie->etape === EtapeGalerie::Epreuves;
 $gris = '#9a9a9a';
 $corail = '#e85356';
 ?>
 <h1 style="margin:0 0 20px 0;font-size:20px;font-weight:300;letter-spacing:0.12em;text-transform:uppercase;">
-    Vos photos sont prêtes
+    <?= $epreuves ? 'Vos épreuves sont à choisir' : 'Vos photos sont prêtes' ?>
 </h1>
 
 <p style="margin:0 0 16px 0;">Bonjour<?= $client->prenom ? ' ' . h($client->prenom) : '' ?>,</p>
@@ -18,6 +21,10 @@ $corail = '#e85356';
 <p style="margin:0 0 16px 0;">
     La galerie <strong><?= h($galerie->nom) ?></strong> vous attend dans votre espace.
 </p>
+
+<?php if ($epreuves) : ?>
+    <p style="margin:0 0 16px 0;">Retenez les photos que vous souhaitez, puis validez votre sélection.</p>
+<?php endif; ?>
 
 <?php if ($galerie->quota_favoris > 0) : ?>
     <p style="margin:0 0 16px 0;">

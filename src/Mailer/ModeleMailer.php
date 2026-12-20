@@ -5,6 +5,7 @@ namespace App\Mailer;
 
 use App\Model\Entity\Candidature;
 use App\Model\Entity\Modele;
+use App\Model\Entity\Shooting;
 use Cake\Mailer\Mailer;
 
 /**
@@ -68,5 +69,31 @@ class ModeleMailer extends Mailer
             ->setViewVars(compact('modele', 'lien'))
             ->viewBuilder()
             ->setTemplate('modele_proposition');
+    }
+
+    /**
+     * Prévient le photographe de ce qu'un modèle vient de décider : la date de sa
+     * séance, ou la diffusion de ses photos.
+     *
+     * @param \App\Model\Entity\Shooting $seance Séance concernée.
+     * @param string $sujet Ce dont il s'agit, en quelques mots.
+     * @param string $message Nouveauté, en une phrase.
+     * @param string $destinataire Adresse du photographe.
+     * @param string $lien Adresse du suivi dans l'administration.
+     * @return void
+     */
+    public function suiviSeance(
+        Shooting $seance,
+        string $sujet,
+        string $message,
+        string $destinataire,
+        string $lien,
+    ): void {
+        $this->setTo($destinataire)
+            ->setSubject($sujet . ' : ' . $seance->titre)
+            ->setEmailFormat('both')
+            ->setViewVars(compact('seance', 'sujet', 'message', 'lien'))
+            ->viewBuilder()
+            ->setTemplate('suivi_seance');
     }
 }

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Enum\EtapeGalerie;
+use Cake\Database\Type\EnumType;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -11,6 +13,7 @@ use Cake\Validation\Validator;
  * Galeries Model
  *
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Clients
+ * @property \App\Model\Table\ShootingsTable&\Cake\ORM\Association\BelongsTo $Shootings
  * @property \App\Model\Table\GalerieCommentairesTable&\Cake\ORM\Association\HasMany $GalerieCommentaires
  * @property \App\Model\Table\GalerieFavorisTable&\Cake\ORM\Association\HasMany $GalerieFavoris
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsToMany $Photos
@@ -46,12 +49,16 @@ class GaleriesTable extends Table
         $this->setPrimaryKey('id');
 
         $this->addBehavior('Timestamp');
+        $this->getSchema()->setColumnType('etape', EnumType::from(EtapeGalerie::class));
         $this->addBehavior('Partageable');
         $this->addBehavior('Sluggable', ['field' => 'nom']);
 
         $this->belongsTo('Clients', [
             'foreignKey' => 'client_id',
             'className' => 'Users',
+        ]);
+        $this->belongsTo('Shootings', [
+            'foreignKey' => 'shooting_id',
         ]);
         $this->hasMany('GalerieCommentaires', [
             'foreignKey' => 'galerie_id',
@@ -95,6 +102,10 @@ class GaleriesTable extends Table
             ->allowEmptyString('client_id');
 
         $validator
+            ->integer('shooting_id')
+            ->allowEmptyString('shooting_id');
+
+        $validator
             ->scalar('share_token')
             ->maxLength('share_token', 64)
             ->allowEmptyString('share_token')
@@ -112,6 +123,14 @@ class GaleriesTable extends Table
         $validator
             ->boolean('telechargement_actif')
             ->notEmptyString('telechargement_actif');
+
+        $validator
+            ->enum('etape', EtapeGalerie::class)
+            ->notEmptyString('etape');
+
+        $validator
+            ->boolean('telechargement_hd')
+            ->notEmptyString('telechargement_hd');
 
         $validator
             ->integer('quota_favoris')
@@ -140,6 +159,7 @@ class GaleriesTable extends Table
         $rules->add($rules->isUnique(['share_token']), ['errorField' => 'share_token']);
         $rules->add($rules->isUnique(['slug']), ['errorField' => 'slug']);
         $rules->add($rules->existsIn(['client_id'], 'Clients'), ['errorField' => 'client_id']);
+        $rules->add($rules->existsIn(['shooting_id'], 'Shootings'), ['errorField' => 'shooting_id']);
 
         return $rules;
     }

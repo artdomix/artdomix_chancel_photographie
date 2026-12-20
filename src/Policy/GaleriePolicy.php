@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Policy;
 
 use App\Model\Entity\Galerie;
+use App\Model\Enum\EtapeGalerie;
 use App\Model\Enum\Role;
 use Authorization\IdentityInterface;
 
@@ -76,7 +77,8 @@ class GaleriePolicy
      */
     public function canChoisirFavoris(IdentityInterface $identite, Galerie $galerie): bool
     {
-        return !$galerie->estExpire()
+        return $galerie->choixOuvert()
+            && !$galerie->estExpire()
             && $galerie->actif
             && (int)$galerie->client_id === (int)$identite->getIdentifier();
     }
@@ -95,7 +97,31 @@ class GaleriePolicy
             return true;
         }
 
-        return $galerie->telechargement_actif && $this->canView($identite, $galerie);
+        return $galerie->telechargeable() && $this->canView($identite, $galerie);
+    }
+
+    /**
+     * Photo en pleine définition, une à la fois.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Galerie $galerie Galerie visée.
+     * @return bool
+     */
+    public function canTelechargerHd(IdentityInterface $identite, Galerie $galerie): bool
+    {
+        return $galerie->telechargement_hd && $this->canTelecharger($identite, $galerie);
+    }
+
+    /**
+     * Valider fige la sélection : seul le client destinataire le décide.
+     *
+     * @param \Authorization\IdentityInterface $identite Utilisateur connecté.
+     * @param \App\Model\Entity\Galerie $galerie Galerie visée.
+     * @return bool
+     */
+    public function canValiderSelection(IdentityInterface $identite, Galerie $galerie): bool
+    {
+        return $galerie->etape === EtapeGalerie::Epreuves && $this->canChoisirFavoris($identite, $galerie);
     }
 
     /**

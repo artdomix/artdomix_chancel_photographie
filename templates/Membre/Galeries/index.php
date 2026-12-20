@@ -4,6 +4,8 @@
  * @var list<\App\Model\Entity\Galerie> $accessibles
  * @var list<\App\Model\Entity\Galerie> $expirees
  */
+
+use App\Model\Enum\EtapeGalerie;
 ?>
 <h1 class="mb-8 text-2xl">Mes galeries</h1>
 
@@ -42,6 +44,11 @@
                                     : null,
                             ]))) ?>
                         </span>
+                        <?php if ($galerie->etape === EtapeGalerie::Epreuves) : ?>
+                            <span class="mt-1 block text-sm <?= $galerie->selectionFigee() ? 'text-gris' : 'text-corail' ?>">
+                                <?= $galerie->selectionFigee() ? 'Épreuves : sélection validée' : 'Épreuves à choisir' ?>
+                            </span>
+                        <?php endif; ?>
                         <?php if ($galerie->quota_favoris > 0 || $retenues > 0) : ?>
                             <span class="mt-1 block text-sm text-gris">
                                 <?= h($galerie->quota_favoris > 0

@@ -6,6 +6,14 @@
  * @var \App\Model\Entity\Shooting $entite
  */
 
+echo $this->element('admin/planification_seance', ['entite' => $entite]);
+
+if ($entite->modele_id !== null) : ?>
+    <p class="mb-8 text-sm">
+        <a class="lien-souligne text-corail" href="<?= $this->Url->build(['controller' => 'Diffusions', 'action' => 'voir', $entite->id]) ?>">Accords de diffusion de cette séance</a>
+    </p>
+<?php endif;
+
 if (empty($entite->shooting_taches)) {
     return;
 }

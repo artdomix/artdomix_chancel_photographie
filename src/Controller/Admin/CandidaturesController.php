@@ -9,6 +9,7 @@ use App\Service\Candidature\AccueilModele;
 use App\Service\Candidature\PhotosCandidature;
 use App\Service\Compte\LienAcces;
 use App\Service\Notification\Notifieur;
+use App\Service\Seance\CreateurSeance;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use RuntimeException;
@@ -132,6 +133,41 @@ class CandidaturesController extends AppController
         }
 
         return $this->redirect($retour);
+    }
+
+    /**
+     * Prépare la séance : fiche de préparation, moodboard et liste à cocher.
+     *
+     * @param string|null $id Identifiant de la candidature.
+     * @return \Cake\Http\Response|null
+     */
+    public function creerSeance(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $candidature = $this->charger($id);
+
+        if ($candidature->shooting_id !== null) {
+            return $this->redirect(['controller' => 'Shootings', 'action' => 'modifier', $candidature->shooting_id]);
+        }
+
+        if ($candidature->statut !== StatutCandidature::Acceptee) {
+            $this->Flash->error(__('Acceptez d\'abord la candidature.'));
+
+            return $this->redirect(['action' => 'voir', $candidature->id]);
+        }
+
+        try {
+            $seance = (new CreateurSeance())->depuisCandidature($candidature);
+        } catch (RuntimeException $e) {
+            $this->Flash->error($e->getMessage());
+
+            return $this->redirect(['action' => 'voir', $candidature->id]);
+        }
+
+        $this->Flash->success(__('Séance et moodboard créés, hors ligne. Proposez maintenant des dates au modèle.'));
+
+        return $this->redirect(['controller' => 'Shootings', 'action' => 'modifier', $seance->id]);
     }
 
     /**

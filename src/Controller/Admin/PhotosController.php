@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Model\Enum\UsageDiffusion;
 use App\Service\Association\AssociateurPhotos;
 use App\Service\Association\Liaison;
+use App\Service\Diffusion\AccordsDiffusion;
 use App\Service\Image\PhotoUploader;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
@@ -170,6 +172,7 @@ class PhotosController extends AppController
         }
 
         $this->set('photo', $photo);
+        $this->set('etatsDiffusion', (new AccordsDiffusion())->etats([$photo->id], UsageDiffusion::Site));
         $this->set('tags', $photos->Tags->find('list', valueField: 'nom')->toArray());
         $this->set('albums', $photos->Albums->find('treeList', spacer: ' — ')->toArray());
         $this->set('title', 'Modifier une photo');

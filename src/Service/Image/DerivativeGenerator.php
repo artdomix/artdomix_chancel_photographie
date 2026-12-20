@@ -134,6 +134,20 @@ class DerivativeGenerator
     }
 
     /**
+     * L'image entière, recompressée en JPEG de haute qualité.
+     *
+     * Ce n'est pas l'original : les métadonnées sont retirées, dont la position
+     * GPS. Rien n'est écrit sur le disque.
+     *
+     * @param string $cheminOriginal Chemin absolu du fichier source.
+     * @return string Contenu du fichier JPEG.
+     */
+    public function pleineTaille(string $cheminOriginal): string
+    {
+        return (string)$this->manager->read($cheminOriginal)->toJpeg(92);
+    }
+
+    /**
      * Supprime toutes les déclinaisons d'une photo.
      *
      * @param string $nomBase Nom de base des dérivés.

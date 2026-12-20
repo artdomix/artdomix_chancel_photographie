@@ -4,7 +4,11 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Service\Notification\Notifieur;
+use App\Service\Seance\Planification;
 use Cake\Datasource\EntityInterface;
+use Cake\Http\Response;
+use Cake\I18n\DateTime;
+use InvalidArgumentException;
 
 /**
  * Séances photo, qui relient un modèle, une date et des albums.
@@ -19,7 +23,7 @@ class ShootingsController extends CrudController
 
     protected string $sectionSingulier = 'shooting';
 
-    protected array $contain = ['Modeles', 'Photos', 'Albums', 'ShootingTaches'];
+    protected array $contain = ['Modeles', 'Photos', 'Albums', 'ShootingTaches', 'ShootingDates', 'Galeries'];
 
     protected array $tri = ['Shootings.date_shooting' => 'DESC'];
 
@@ -28,6 +32,7 @@ class ShootingsController extends CrudController
         'modele' => 'Modèle',
         'date_shooting' => 'Date',
         'lieu' => 'Lieu',
+        'etape' => 'Étape',
         'actif' => 'En ligne',
     ];
 
@@ -104,6 +109,75 @@ class ShootingsController extends CrudController
                 'aide' => 'Il faut que sa fiche soit reliée à un compte membre.',
             ],
         ];
+    }
+
+    /**
+     * Propose des dates au modèle, qui en choisit une dans son espace.
+     *
+     * @param string|null $id Identifiant de la séance.
+     * @return \Cake\Http\Response|null
+     */
+    public function proposerDates(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        /** @var \App\Model\Entity\Shooting $seance */
+        $seance = $this->parId((string)$id);
+        $retour = $this->redirect(['action' => 'modifier', $seance->id]);
+        $compte = $seance->modele_id === null
+            ? null
+            : $this->fetchTable('Modeles')->get($seance->modele_id, contain: ['Users'])->user;
+
+        if ($compte === null) {
+            $this->Flash->error(__('Reliez d\'abord la séance à un modèle qui a un compte membre.'));
+
+            return $retour;
+        }
+
+        $debuts = [];
+
+        foreach ((array)$this->request->getData('dates') as $saisie) {
+            if (!is_string($saisie) || trim($saisie) === '') {
+                continue;
+            }
+
+            try {
+                $debut = DateTime::createFromFormat('!Y-m-d\TH:i', $saisie);
+            } catch (InvalidArgumentException) {
+                $this->Flash->error(__('Une des dates n\'est pas lisible.'));
+
+                return $retour;
+            }
+
+            if ($debut->isPast()) {
+                $this->Flash->error(__('La date du {0} est déjà passée.', $debut->format('d/m/Y')));
+
+                return $retour;
+            }
+
+            $debuts[] = $debut;
+        }
+
+        if ($debuts === []) {
+            $this->Flash->error(__('Indiquez au moins une date.'));
+
+            return $retour;
+        }
+
+        (new Planification())->proposer($seance, $debuts);
+        $envoi = (new Notifieur())->signaler(
+            $compte,
+            __('Choisissez la date de votre séance « {0} ».', $seance->titre),
+            '/membre/seances/voir/' . $seance->id,
+        );
+
+        if ($envoi === false) {
+            $this->Flash->error(__('Dates enregistrées, mais le courriel n\'est pas parti.'));
+        } else {
+            $this->Flash->success(__('Dates proposées à {0}.', $compte->email));
+        }
+
+        return $retour;
     }
 
     /**

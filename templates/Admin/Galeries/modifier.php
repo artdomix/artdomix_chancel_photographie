@@ -3,6 +3,8 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Galerie $galerie
  * @var array $clients
+ * @var array<int, string> $seances
+ * @var array<string, string> $etapes
  */
 
 $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-corail';
@@ -26,6 +28,29 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
     <p class="-mt-3 text-xs text-gris">
         Sans compte associé, la galerie reste accessible par son lien de partage,
         mais n'apparaîtra dans l'espace membre de personne.
+    </p>
+
+    <?= $this->Form->control('shooting_id', [
+        'type' => 'select',
+        'options' => $seances,
+        'empty' => '— Aucune séance —',
+        'label' => ['text' => 'Séance (facultatif)'] + $label,
+        'class' => $champ,
+    ]) ?>
+    <p class="-mt-3 text-xs text-gris">
+        Si le destinataire est le modèle de la séance, il pourra accepter ou refuser
+        la diffusion de chaque photo.
+    </p>
+
+    <?= $this->Form->control('etape', [
+        'type' => 'select',
+        'options' => $etapes,
+        'label' => ['text' => 'Étape'] + $label,
+        'class' => $champ,
+    ]) ?>
+    <p class="-mt-3 text-xs text-gris">
+        Sur des épreuves, le client valide sa sélection et vous êtes prévenu. Vous créez ensuite
+        la galerie des photos finales depuis « Favoris ».
     </p>
 
     <div>
@@ -64,6 +89,13 @@ $label = ['class' => 'mb-2 block text-sm text-gris'];
     <?= $this->Form->control('telechargement_actif', [
         'label' => ['text' => 'Autoriser le téléchargement', 'class' => 'text-sm text-gris'],
     ]) ?>
+    <?= $this->Form->control('telechargement_hd', [
+        'label' => ['text' => 'Proposer aussi chaque photo en haute définition', 'class' => 'text-sm text-gris'],
+    ]) ?>
+    <p class="text-xs text-gris">
+        Le ZIP contient des images de 2048 px. La haute définition se télécharge photo par photo,
+        depuis l'espace membre, sans les métadonnées. Une galerie d'épreuves ne se télécharge jamais.
+    </p>
     <?= $this->Form->control('actif', ['label' => ['text' => 'En ligne', 'class' => 'text-sm text-gris']]) ?>
 
     <?= $this->Form->button('Enregistrer', [

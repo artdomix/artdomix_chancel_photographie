@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Controller\Membre;
 use App\Model\Enum\Role;
 use Cake\I18n\DateTime;
 use Cake\ORM\TableRegistry;
+use Cake\TestSuite\EmailTrait;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
 use Cake\Utility\Text;
@@ -20,6 +21,7 @@ use Cake\Utility\Text;
  */
 class EspaceMembreTest extends TestCase
 {
+    use EmailTrait;
     use IntegrationTestTrait;
 
     protected const EMAIL_CLIENT = 'client-espace@test.local';

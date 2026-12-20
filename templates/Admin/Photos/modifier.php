@@ -9,6 +9,7 @@
  *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Photo $photo
+ * @var array<int, \App\Model\Enum\EtatDiffusion> $etatsDiffusion
  * @var array<int, string> $tags
  * @var array<int, string> $albums
  */
@@ -37,6 +38,8 @@ $metadonnees = $exif === null ? [] : array_filter([
        href="<?= $this->Url->build(['action' => 'index']) ?>">← Photos</a>
     <h1 class="mt-2 text-2xl"><?= h($photo->titre ?? $photo->fichier) ?></h1>
 </div>
+
+<?= $this->element('admin/alerte_diffusion', ['etats' => $etatsDiffusion, 'usage' => 'le site']) ?>
 
 <div class="grid gap-10 lg:grid-cols-[20rem_1fr]">
     <div>

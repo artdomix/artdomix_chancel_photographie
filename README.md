@@ -271,6 +271,9 @@ mieux vaut importer en local puis transférer `storage/originaux/` et
       `cdn.jsdelivr.net` doivent tous répondre 200 (styles et animations)
 - [ ] `webroot/media/instagram/` inscriptible, si la publication Instagram sert
 - [ ] tâche planifiée `instagram publier` en place (voir ci-dessous)
+- [ ] tâche planifiée `rappels envoyer`, une fois par jour (voir « Séances »)
+- [ ] texte de l'autorisation de diffusion relu par un juriste, puis saisi dans
+      le réglage `diffusion.texte`
 
 ## Instagram : préparer, planifier, publier
 
@@ -315,10 +318,37 @@ Le jeton longue durée **expire** (environ 60 jours pour un jeton « Instagram
 Login ») : à renouveler dans `app_local.php` avant échéance, sinon les
 publications passent en échec avec le message d'Instagram.
 
+## Séances : de la candidature à la diffusion
+
+1. **Candidature** acceptée → « Créer la séance » prépare la séance, un moodboard
+   privé partagé avec le modèle et une liste à cocher.
+2. **Dates** : depuis la séance, jusqu'à trois propositions. Le modèle en choisit
+   une, confirme ou décline dans son espace. Déplacer la séance annule sa
+   confirmation.
+3. **Rendu** : une galerie reliée à la séance, à l'étape « Épreuves », se choisit
+   mais ne se télécharge pas. Une fois la sélection validée, « Favoris » crée la
+   galerie des photos finales, hors ligne.
+4. **Diffusion** : le modèle signe une autorisation par séance, puis accepte ou
+   refuse chaque photo. Un refus bloque l'envoi sur Instagram ; sur le site, il
+   est signalé (tableau de bord, album, photo) et se règle dans « Accords de
+   diffusion ». Une absence de réponse avertit sans bloquer.
+
+Les rappels — séance à sept jours puis la veille, galerie qui ferme sous sept
+jours — partent d'une tâche cron quotidienne :
+
+```bash
+php /chemin/du/site/bin/cake.php rappels envoyer
+```
+
+`--dry-run` les liste sans rien envoyer.
+
 ## Réglages du site public
 
 Depuis Administration → **Réglages**, quelques clés pilotent le thème :
 
+- `diffusion.texte` : texte que les modèles signent pour la diffusion de leurs
+  photos. Absent, un texte provisoire est proposé. Ce qui est déjà signé ne
+  change pas.
 - `reseaux.instagram`, `reseaux.facebook`, `reseaux.linkedin`,
   `reseaux.youtube`, `reseaux.vimeo`, `reseaux.behance` : adresses complètes
   (`https://…`) des profils, affichées dans le menu, la barre latérale et le

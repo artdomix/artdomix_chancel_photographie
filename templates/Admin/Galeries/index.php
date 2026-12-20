@@ -4,6 +4,7 @@
  * @var iterable $galeries
  */
 
+use App\Model\Enum\EtapeGalerie;
 use Cake\I18n\DateTime;
 
 $maintenant = new DateTime();
@@ -32,6 +33,13 @@ $maintenant = new DateTime();
             <tr class="border-b border-white/5">
                 <td class="py-2">
                     <?= h($galerie->nom) ?>
+                    <?php if ($galerie->etape !== EtapeGalerie::Libre) : ?>
+                        <span class="block text-xs <?= $galerie->selectionFigee() ? 'text-corail' : 'text-gris' ?>"><?= h(match (true) {
+                            $galerie->etape === EtapeGalerie::Finales => 'Photos finales',
+                            $galerie->selectionFigee() => 'Épreuves : sélection validée',
+                            default => 'Épreuves : en attente du choix',
+                        }) ?></span>
+                    <?php endif; ?>
                     <?php if ($galerie->estProtege()) : ?>
                         <span class="ml-1 text-xs text-corail" title="Protégée par mot de passe">🔒</span>
                     <?php endif; ?>
@@ -47,7 +55,7 @@ $maintenant = new DateTime();
                     <?php elseif ($expiree) : ?>
                         Expirée
                     <?php else : ?>
-                        En ligne<?= $galerie->telechargement_actif ? ', téléchargeable' : '' ?>
+                        En ligne<?= $galerie->telechargeable() ? ', téléchargeable' : '' ?>
                     <?php endif; ?>
                 </td>
                 <td class="py-2 text-right">

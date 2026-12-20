@@ -39,6 +39,7 @@ class CandidaturesTable extends Table
 
         $this->hasMany('CandidaturePhotos', ['foreignKey' => 'candidature_id']);
         $this->belongsTo('Users', ['foreignKey' => 'user_id']);
+        $this->belongsTo('Shootings', ['foreignKey' => 'shooting_id']);
     }
 
     /**

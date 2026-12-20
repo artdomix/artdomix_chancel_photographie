@@ -6,6 +6,7 @@ namespace App\Mailer;
 use App\Model\Entity\Galerie;
 use App\Model\Entity\GalerieCommentaire;
 use App\Model\Entity\User;
+use App\Model\Enum\EtapeGalerie;
 use Cake\Mailer\Mailer;
 
 /**
@@ -28,7 +29,9 @@ class GalerieMailer extends Mailer
     public function livraison(Galerie $galerie, User $client, string $lien): void
     {
         $this->setTo($client->email, $client->nom_complet)
-            ->setSubject(__('Vos photos sont prêtes : {0}', $galerie->nom))
+            ->setSubject($galerie->etape === EtapeGalerie::Epreuves
+                ? __('Vos épreuves sont à choisir : {0}', $galerie->nom)
+                : __('Vos photos sont prêtes : {0}', $galerie->nom))
             ->setEmailFormat('both')
             ->setViewVars(compact('galerie', 'client', 'lien'))
             ->viewBuilder()
@@ -58,5 +61,30 @@ class GalerieMailer extends Mailer
             ->setViewVars(compact('galerie', 'retour', 'auteur', 'lien'))
             ->viewBuilder()
             ->setTemplate('galerie_retour');
+    }
+
+    /**
+     * Prévient le photographe qu'une sélection est validée.
+     *
+     * @param \App\Model\Entity\Galerie $galerie Galerie d'épreuves.
+     * @param \App\Model\Entity\User $client Client.
+     * @param int $nombre Nombre de photos retenues.
+     * @param string $destinataire Adresse du photographe.
+     * @param string $lien Adresse de la sélection dans l'administration.
+     * @return void
+     */
+    public function selection(
+        Galerie $galerie,
+        User $client,
+        int $nombre,
+        string $destinataire,
+        string $lien,
+    ): void {
+        $this->setTo($destinataire)
+            ->setSubject(__('Sélection validée : {0}', $galerie->nom))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('galerie', 'client', 'nombre', 'lien'))
+            ->viewBuilder()
+            ->setTemplate('galerie_selection');
     }
 }

@@ -43,6 +43,7 @@ $sections = [
         'Candidatures' => 'Candidatures',
         'Modeles' => 'Modèles',
         'Shootings' => 'Shootings',
+        'Diffusions' => 'Accords de diffusion',
     ],
     'Administration' => [
         'Messages' => 'Messages',

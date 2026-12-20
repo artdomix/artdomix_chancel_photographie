@@ -5,6 +5,7 @@ namespace App\Service\Galerie;
 
 use App\Model\Entity\Galerie;
 use App\Model\Entity\Photo;
+use App\Model\Enum\EtapeGalerie;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\Utility\Security;
 use ZipArchive;
@@ -55,6 +56,12 @@ class SelectionClient
         $conditions = ['galerie_id' => $galerie->id, 'photo_id' => $photo->id] + $visiteur;
 
         $existant = $favoris->find()->where($conditions)->first();
+
+        // Une page restée ouverte, ou le lien de partage, ne doivent pas changer
+        // une sélection que le photographe est peut-être déjà en train de retoucher.
+        if (!$galerie->choixOuvert()) {
+            return new ResultatSelection($existant !== null);
+        }
 
         if ($existant !== null) {
             $favoris->delete($existant);
@@ -107,7 +114,8 @@ class SelectionClient
      */
     public function photosALivrer(Galerie $galerie, array $retenues): array
     {
-        if ($retenues === []) {
+        // Les photos finales se livrent toutes : le choix a déjà été fait.
+        if ($retenues === [] || $galerie->etape === EtapeGalerie::Finales) {
             return array_values($galerie->photos);
         }
 

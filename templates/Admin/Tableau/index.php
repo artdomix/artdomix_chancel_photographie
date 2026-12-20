@@ -57,6 +57,7 @@ $raccourcis = [
         'Retours' => 'Retours à relire',
         'RetoursGaleries' => 'Retours de galerie à lire',
         'Modeles' => 'Fiches modèles à valider',
+        'Diffusions' => 'Photos refusées encore en ligne',
     ];
     ?>
     <section class="mt-10">

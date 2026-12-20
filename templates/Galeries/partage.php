@@ -29,7 +29,7 @@ if ($galerie->expires_at !== null) {
 
 $suite .= '</div>';
 
-if ($galerie->telechargement_actif) {
+if ($galerie->telechargeable()) {
     $suite .= sprintf(
         '<p class="mt-8"><a class="bouton-contour" href="%s">'
         . '<span aria-hidden="true">↓</span> Télécharger la sélection (ZIP)</a></p>',
@@ -63,11 +63,13 @@ if ($galerie->telechargement_actif) {
                     <?= $this->Photo->vignette($photo, [
                         'sizes' => '(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw',
                     ]) ?>
-                    <?= $this->element('bouton_favori', [
-                        'galerie' => $galerie,
-                        'photo' => $photo,
-                        'actif' => in_array($photo->id, $favoris, true),
-                    ]) ?>
+                    <?php if ($galerie->choixOuvert()) : ?>
+                        <?= $this->element('bouton_favori', [
+                            'galerie' => $galerie,
+                            'photo' => $photo,
+                            'actif' => in_array($photo->id, $favoris, true),
+                        ]) ?>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         </div>

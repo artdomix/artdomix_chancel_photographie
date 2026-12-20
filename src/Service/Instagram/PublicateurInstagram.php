@@ -4,8 +4,11 @@ declare(strict_types=1);
 namespace App\Service\Instagram;
 
 use App\Model\Entity\InstagramPublication;
+use App\Model\Enum\EtatDiffusion;
 use App\Model\Enum\StatutPublication;
+use App\Model\Enum\UsageDiffusion;
 use App\Model\Table\InstagramPublicationsTable;
+use App\Service\Diffusion\AccordsDiffusion;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -98,6 +101,21 @@ class PublicateurInstagram
             if (!is_file($this->preparateur->source($photo))) {
                 $problemes[] = __(
                     'Le fichier de la photo « {0} » est introuvable : régénérez ses dérivés.',
+                    $photo->titre ?: $photo->fichier,
+                );
+            }
+        }
+
+        // Seul un refus exprimé arrête l'envoi ; une photo sans réponse est
+        // signalée dans le formulaire, au photographe de juger. Vérifié aussi au
+        // moment de publier : un modèle peut changer d'avis après la planification.
+        $ids = array_values(array_filter(array_map(fn($photo): int => (int)$photo->id, $photos)));
+        $etats = (new AccordsDiffusion())->etats($ids, UsageDiffusion::Reseaux);
+
+        foreach ($photos as $photo) {
+            if (($etats[(int)$photo->id] ?? null) === EtatDiffusion::Refuse) {
+                $problemes[] = __(
+                    'La photo « {0} » n\'est pas autorisée par son modèle sur les réseaux sociaux : retirez-la.',
                     $photo->titre ?: $photo->fichier,
                 );
             }

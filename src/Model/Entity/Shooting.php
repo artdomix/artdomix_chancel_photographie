@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use App\Model\Enum\EtapeGalerie;
+use App\Model\Enum\EtapeSeance;
+use App\Model\Enum\VisibiliteAlbum;
 use Cake\I18n\Date;
 use Cake\ORM\Entity;
 
@@ -19,6 +22,12 @@ use Cake\ORM\Entity;
  * @property string|null $lieu
  * @property \Cake\I18n\Time|null $heure_rdv
  * @property string|null $adresse_rdv
+ * @property \Cake\I18n\DateTime|null $confirmee_le
+ * @property \Cake\I18n\DateTime|null $dates_declinees_le
+ * @property string|null $reponse_modele
+ * @property \Cake\I18n\Date|null $rappel_j7
+ * @property \Cake\I18n\Date|null $rappel_j1
+ * @property \App\Model\Enum\EtapeSeance $etape
  * @property string|null $tenue
  * @property string|null $maquillage
  * @property string|null $consignes
@@ -32,6 +41,8 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Album[] $albums
  * @property \App\Model\Entity\Moodboard|null $moodboard
  * @property \App\Model\Entity\ShootingTache[] $shooting_taches
+ * @property \App\Model\Entity\ShootingDate[] $shooting_dates
+ * @property \App\Model\Entity\Galerie[] $galeries
  */
 class Shooting extends Entity
 {
@@ -75,5 +86,49 @@ class Shooting extends Entity
     public function estAVenir(): bool
     {
         return $this->date_shooting !== null && $this->date_shooting->greaterThanOrEquals(Date::today());
+    }
+
+    /**
+     * Où en est la séance, de la situation la plus avancée à la moins avancée.
+     *
+     * Les albums, les galeries et les dates proposées doivent être chargés : sans
+     * eux, la séance paraîtrait moins avancée qu'elle ne l'est.
+     *
+     * @return \App\Model\Enum\EtapeSeance
+     */
+    protected function _getEtape(): EtapeSeance
+    {
+        foreach ($this->albums ?? [] as $album) {
+            if ($album->actif && $album->visibilite === VisibiliteAlbum::Public) {
+                return EtapeSeance::Diffusee;
+            }
+        }
+
+        $epreuves = null;
+
+        foreach ($this->galeries ?? [] as $galerie) {
+            if (!$galerie->actif) {
+                continue;
+            }
+
+            if ($galerie->etape !== EtapeGalerie::Epreuves) {
+                return EtapeSeance::Livree;
+            }
+
+            $epreuves = $galerie;
+        }
+
+        if ($epreuves !== null) {
+            return $epreuves->selectionFigee() ? EtapeSeance::Retouche : EtapeSeance::AChoisir;
+        }
+
+        return match (true) {
+            $this->date_shooting !== null && !$this->estAVenir() => EtapeSeance::Realisee,
+            $this->confirmee_le !== null => EtapeSeance::Confirmee,
+            $this->dates_declinees_le !== null => EtapeSeance::Declinee,
+            ($this->shooting_dates ?? []) !== [] => EtapeSeance::Proposee,
+            $this->date_shooting !== null => EtapeSeance::AConfirmer,
+            default => EtapeSeance::APlanifier,
+        };
     }
 }

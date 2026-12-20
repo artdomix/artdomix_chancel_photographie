@@ -237,6 +237,23 @@ class PhotosTable extends Table
     }
 
     /**
+     * Photos en ligne dans au moins un album public.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Requête à filtrer.
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findAuPortfolio(SelectQuery $query): SelectQuery
+    {
+        $albums = $this->fetchTable('Albums')->find('publics')->select(['Albums.id']);
+
+        return $query->find('actives')->where([
+            $this->aliasField('id') . ' IN' => $this->fetchTable('AlbumsPhotos')->find()
+                ->select(['AlbumsPhotos.photo_id'])
+                ->where(['AlbumsPhotos.album_id IN' => $albums]),
+        ]);
+    }
+
+    /**
      * Photos que le photographe a envoyées et n'a rangées nulle part.
      *
      * Écartées : celles des membres (`user_id`) et des imports (`origine`),

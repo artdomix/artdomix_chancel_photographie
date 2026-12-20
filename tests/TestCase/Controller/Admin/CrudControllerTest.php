@@ -9,6 +9,7 @@ use Cake\Http\ServerRequest;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
+use Cake\Utility\Inflector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use ReflectionMethod;
@@ -141,11 +142,13 @@ class CrudControllerTest extends TestCase
         // l'AdminHelper sait rendre par son libellé. La comparaison porte sur le
         // *nom de propriété* de l'association (`photo`) et non sur son alias
         // (`Photos`) : c'est la propriété que l'entité expose, donc la seule que
-        // `Hash::get` sait atteindre.
+        // `Hash::get` sait atteindre. Une valeur calculée (`Shooting::_getEtape`)
+        // compte aussi : l'entité l'expose comme une propriété.
         foreach (array_keys($this->lirePropriete($reflet, $controleur, 'colonnes')) as $colonne) {
             $racine = explode('.', $colonne)[0];
             $existe = $schema->hasColumn($racine)
-                || $table->associations()->getByProperty($racine) !== null;
+                || $table->associations()->getByProperty($racine) !== null
+                || method_exists($table->getEntityClass(), '_get' . Inflector::camelize($racine));
 
             $this->assertTrue($existe, sprintf(
                 '%s liste la colonne « %s », qui n\'est ni un champ ni une association de %s.',

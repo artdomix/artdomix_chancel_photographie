@@ -57,6 +57,13 @@ $details = array_filter([
         <?php if ($candidature->user !== null) : ?>
             <a class="<?= $bouton ?>" href="<?= $this->Url->build(['controller' => 'Users', 'action' => 'voir', $candidature->user->id]) ?>">Voir son compte</a>
         <?php endif; ?>
+        <?php if ($candidature->shooting_id !== null) : ?>
+            <a class="<?= $bouton ?>" href="<?= $this->Url->build(['controller' => 'Shootings', 'action' => 'modifier', $candidature->shooting_id]) ?>">Ouvrir la séance</a>
+        <?php else : ?>
+            <?= $this->Form->postButton('Créer la séance', ['action' => 'creerSeance', $candidature->id], [
+                'class' => 'bg-corail px-5 py-2 text-sm text-noir hover:bg-corail-sombre',
+            ]) ?>
+        <?php endif; ?>
     <?php else : ?>
         <?= $this->Form->postButton('Accepter', ['action' => 'accepter', $candidature->id], [
             'class' => 'bg-corail px-5 py-2 text-sm text-noir hover:bg-corail-sombre',

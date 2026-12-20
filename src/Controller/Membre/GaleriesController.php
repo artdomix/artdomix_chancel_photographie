@@ -6,12 +6,15 @@ namespace App\Controller\Membre;
 use App\Mailer\GalerieMailer;
 use App\Model\Entity\Galerie;
 use App\Model\Entity\GalerieCommentaire;
+use App\Model\Enum\EtapeGalerie;
 use App\Model\Enum\Role;
 use App\Service\Galerie\SelectionClient;
+use App\Service\Image\PhotoUploader;
 use App\Service\Notification\Notifieur;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
+use Cake\I18n\DateTime;
 use Cake\Routing\Router;
 
 /**
@@ -90,6 +93,12 @@ class GaleriesController extends AppController
         $this->set('commentaire', $this->fetchTable('GalerieCommentaires')->newEmptyEntity());
         $this->set('peutTelecharger', $this->Authorization->can($galerie, 'telecharger'));
         $this->set('peutChoisir', $this->Authorization->can($galerie, 'choisirFavoris'));
+        $this->set('peutValider', $this->Authorization->can($galerie, 'validerSelection'));
+        $this->set('peutTelechargerHd', $this->Authorization->can($galerie, 'telechargerHd'));
+        // Sur des épreuves, la question vient trop tôt : elle se pose aux photos finales.
+        $this->set('peutDecider', $galerie->shooting !== null
+            && $galerie->etape !== EtapeGalerie::Epreuves
+            && $this->Authorization->can($galerie->shooting, 'decider'));
         $this->set('title', $galerie->nom);
     }
 
@@ -183,6 +192,70 @@ class GaleriesController extends AppController
     }
 
     /**
+     * Une photo en pleine définition.
+     *
+     * À l'unité et non en archive : elle est recomposée à la demande, et trente
+     * photos d'un coup dépasseraient les limites du mutualisé.
+     *
+     * @param \App\Service\Image\PhotoUploader $uploader Accès aux originaux.
+     * @param string|null $id Identifiant de la galerie.
+     * @param string|null $photoId Identifiant de la photo.
+     * @return \Cake\Http\Response
+     */
+    public function telechargerHd(PhotoUploader $uploader, ?string $id = null, ?string $photoId = null): Response
+    {
+        $galerie = $this->chargerGalerie($id);
+        $this->Authorization->authorize($galerie, 'telechargerHd');
+
+        $photo = (new SelectionClient())->photoDeLaGalerie($galerie, (int)$photoId);
+        $contenu = $photo === null ? null : $uploader->pleineTaille($photo);
+
+        if ($contenu === null) {
+            throw new NotFoundException(__('Cette photo n\'est pas disponible en haute définition.'));
+        }
+
+        return $this->response
+            ->withType('jpg')
+            ->withStringBody($contenu)
+            ->withDownload(sprintf('%s-%s-hd.jpg', $galerie->slug, $photo->slug));
+    }
+
+    /**
+     * Valide la sélection d'épreuves : elle ne bouge plus, et le photographe est
+     * prévenu qu'il peut commencer les retouches.
+     *
+     * @param string|null $id Identifiant de la galerie.
+     * @return \Cake\Http\Response|null
+     */
+    public function valider(?string $id = null): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $galerie = $this->chargerGalerie($id);
+        $this->Authorization->authorize($galerie, 'validerSelection');
+        $nombre = count((new SelectionClient())->photosRetenues($galerie, $this->identiteMembre()));
+
+        if ($nombre === 0) {
+            $this->Flash->error(__('Retenez au moins une photo avant de valider.'));
+
+            return $this->redirect(['action' => 'voir', $galerie->id]);
+        }
+
+        $galerie->selection_validee_le = DateTime::now();
+        $this->fetchTable('Galeries')->saveOrFail($galerie, ['associated' => []]);
+
+        $notifieur = new Notifieur();
+        $client = $this->fetchTable('Users')->get($galerie->client_id);
+        $lien = Router::url('/admin/galeries/favoris/' . $galerie->id, true);
+        $notifieur->envoyer(fn() => (new GalerieMailer())->send('selection', [
+            $galerie, $client, $nombre, $notifieur->adressePhotographe(), $lien,
+        ]), 'Sélection validée');
+        $this->Flash->success(__('Merci, votre sélection est validée. Le photographe est prévenu.'));
+
+        return $this->redirect(['action' => 'voir', $galerie->id]);
+    }
+
+    /**
      * Dépose un retour sur la livraison.
      *
      * Les échanges autour d'une sélection — « la troisième est trop sombre » —
@@ -259,6 +332,7 @@ class GaleriesController extends AppController
                 'Photos' => fn($q) => $q->orderBy(['GaleriesPhotos.ordre' => 'ASC']),
                 'GalerieCommentaires' => fn($q) => $q->contain(['Users'])
                     ->orderBy(['GalerieCommentaires.created' => 'ASC']),
+                'Shootings' => ['Modeles'],
             ])
             ->first();
 
