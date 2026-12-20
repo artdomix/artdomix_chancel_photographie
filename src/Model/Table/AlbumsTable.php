@@ -20,7 +20,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\AlbumsTable&\Cake\ORM\Association\BelongsTo $ParentAlbums
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsTo $CoverPhotos
  * @property \App\Model\Table\AlbumsTable&\Cake\ORM\Association\HasMany $ChildAlbums
- * @property \App\Model\Table\ShootingsTable&\Cake\ORM\Association\HasMany $Shootings
+ * @property \App\Model\Table\ShootingsTable&\Cake\ORM\Association\BelongsToMany $Shootings
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsToMany $Photos
  * @method \App\Model\Entity\Album newEmptyEntity()
  * @method \App\Model\Entity\Album newEntity(array $data, array $options = [])
@@ -79,8 +79,10 @@ class AlbumsTable extends Table
             'className' => 'Albums',
             'foreignKey' => 'parent_id',
         ]);
-        $this->hasMany('Shootings', [
+        $this->belongsToMany('Shootings', [
             'foreignKey' => 'album_id',
+            'targetForeignKey' => 'shooting_id',
+            'joinTable' => 'albums_shootings',
         ]);
         $this->belongsToMany('Photos', [
             'foreignKey' => 'album_id',

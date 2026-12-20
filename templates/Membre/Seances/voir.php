@@ -5,7 +5,6 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Shooting $seance
  * @var \App\Model\Entity\Moodboard|null $moodboard
- * @var \App\Model\Entity\Album|null $album
  * @var bool $enLigne
  * @var bool $peutCocher
  */
@@ -62,9 +61,12 @@ $bouton = 'inline-block border border-corail px-5 py-3 font-display text-sm uppe
     <?php if ($moodboard !== null) : ?>
         <a class="<?= $bouton ?>" href="<?= $this->Url->build(['controller' => 'Moodboards', 'action' => 'voir', $moodboard->id]) ?>">Voir le moodboard</a>
     <?php endif; ?>
-    <?php if ($album !== null) : ?>
-        <a class="<?= $bouton ?>" href="<?= $this->Url->build('/portfolio/' . $album->slug) ?>">Voir les photos</a>
-    <?php endif; ?>
+    <?php foreach ($seance->albums as $album) : ?>
+        <a class="<?= $bouton ?>" href="<?= $this->Url->build('/portfolio/' . $album->slug) ?>"><?=
+            // Le nom n'est utile que pour choisir entre plusieurs albums.
+            h(count($seance->albums) > 1 ? 'Photos : ' . $album->nom : 'Voir les photos')
+        ?></a>
+    <?php endforeach; ?>
     <?php if ($enLigne) : ?>
         <a class="<?= $bouton ?>" href="<?= $this->Url->build('/seances/' . $seance->slug) ?>">Page sur le site</a>
     <?php endif; ?>

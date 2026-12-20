@@ -85,7 +85,7 @@ class ParcoursCompletsTest extends TestCase
             'titre' => self::PREFIXE . 'Lumière du matin',
             'description' => 'Une séance au bord de la Marne.',
             'modele_id' => $modele->id,
-            'album_id' => $album->id,
+            'albums' => ['_ids' => [$album->id]],
             'photo_id' => $photo->id,
             'lieu' => 'Meaux',
             'actif' => true,
@@ -104,6 +104,73 @@ class ParcoursCompletsTest extends TestCase
         $this->assertResponseContains(self::PREFIXE . 'Alice');
         $this->assertResponseContains('https://www.instagram.com/alice.modele/');
         $this->assertResponseContains('/portfolio/' . $album->slug);
+    }
+
+    /**
+     * Le formulaire relie une séance à plusieurs albums, et la page montre les
+     * photos de chaque album public.
+     *
+     * @return void
+     */
+    public function testUneSeanceSeRelieAPlusieursAlbums(): void
+    {
+        $locator = TableRegistry::getTableLocator();
+        $albums = [];
+
+        foreach (['un' => 'public', 'deux' => 'public', 'secret' => 'prive'] as $nom => $visibilite) {
+            $album = $locator->get('Albums')->saveOrFail($locator->get('Albums')->newEntity([
+                'nom' => self::PREFIXE . 'album ' . $nom, 'visibilite' => $visibilite, 'actif' => true,
+            ]));
+            $locator->get('AlbumsPhotos')->saveOrFail($locator->get('AlbumsPhotos')->newEntity([
+                'album_id' => $album->id, 'photo_id' => $this->creerPhoto($nom)->id, 'ordre' => 0,
+            ]));
+            $albums[$nom] = $album;
+        }
+
+        $seance = $locator->get('Shootings')->saveOrFail($locator->get('Shootings')->newEntity([
+            'titre' => self::PREFIXE . 'Deux albums', 'actif' => true,
+        ]));
+        $adresse = '/admin/shootings/modifier/' . $seance->id;
+
+        $admin = $locator->get('Users')->newEntity([
+            'email' => self::EMAIL_ADMIN, 'password' => 'mot-de-passe-de-test', 'nom' => 'Admin',
+        ]);
+        $admin->role = Role::Admin;
+        $locator->get('Users')->saveOrFail($admin);
+        $this->session(['Auth' => $locator->get('Users')->get($admin->id)]);
+        $this->enableCsrfToken();
+        $this->enableSecurityToken();
+
+        $this->post($adresse, [
+            'titre' => $seance->titre,
+            'actif' => '1',
+            'albums' => ['_ids' => array_map(fn($a): string => (string)$a->id, array_values($albums))],
+        ]);
+        $this->assertRedirect('/admin/shootings');
+
+        // Le formulaire rouvert garde les trois cases cochées.
+        $this->get($adresse);
+        $this->assertResponseOk();
+        $this->assertSame(3, preg_match_all(
+            '#<input type="checkbox" name="albums\[_ids\]\[\]"[^>]*checked#',
+            (string)$this->_response->getBody(),
+        ));
+
+        $this->get('/seances/' . $seance->slug);
+        $this->assertResponseOk();
+
+        foreach (['un', 'deux'] as $nom) {
+            $this->assertResponseContains('/portfolio/' . $albums[$nom]->slug);
+            $this->assertResponseContains(self::PREFIXE . $nom . '-');
+        }
+
+        $this->assertResponseNotContains($albums['secret']->slug);
+        $this->assertResponseNotContains(self::PREFIXE . 'secret-');
+
+        // Tout décocher délie les albums sans les supprimer.
+        $this->post($adresse, ['titre' => $seance->titre, 'actif' => '1', 'albums' => ['_ids' => '']]);
+        $this->assertFalse($locator->get('AlbumsShootings')->exists(['shooting_id' => $seance->id]));
+        $this->assertTrue($locator->get('Albums')->exists(['id' => $albums['un']->id]));
     }
 
     /**
@@ -130,7 +197,7 @@ class ParcoursCompletsTest extends TestCase
         $seance = $locator->get('Shootings')->newEntity([
             'titre' => self::PREFIXE . 'Séance discrète',
             'modele_id' => $modele->id,
-            'album_id' => $album->id,
+            'albums' => ['_ids' => [$album->id]],
             'actif' => true,
         ]);
         $locator->get('Shootings')->saveOrFail($seance);

@@ -15,7 +15,6 @@ use Cake\ORM\Entity;
  * @property string|null $description
  * @property int|null $modele_id
  * @property int|null $photo_id
- * @property int|null $album_id
  * @property \Cake\I18n\Date|null $date_shooting
  * @property string|null $lieu
  * @property \Cake\I18n\Time|null $heure_rdv
@@ -30,7 +29,7 @@ use Cake\ORM\Entity;
  *
  * @property \App\Model\Entity\Modele $modele
  * @property \App\Model\Entity\Photo $photo
- * @property \App\Model\Entity\Album $album
+ * @property \App\Model\Entity\Album[] $albums
  * @property \App\Model\Entity\Moodboard|null $moodboard
  * @property \App\Model\Entity\ShootingTache[] $shooting_taches
  */
@@ -51,7 +50,6 @@ class Shooting extends Entity
         'description' => true,
         'modele_id' => true,
         'photo_id' => true,
-        'album_id' => true,
         'date_shooting' => true,
         'lieu' => true,
         'heure_rdv' => true,
@@ -65,7 +63,7 @@ class Shooting extends Entity
         'modified' => true,
         'modele' => true,
         'photo' => true,
-        'album' => true,
+        'albums' => true,
     ];
 
     /**

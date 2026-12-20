@@ -14,7 +14,7 @@ use Cake\Validation\Validator;
  *
  * @property \App\Model\Table\ModelesTable&\Cake\ORM\Association\BelongsTo $Modeles
  * @property \App\Model\Table\PhotosTable&\Cake\ORM\Association\BelongsTo $Photos
- * @property \App\Model\Table\AlbumsTable&\Cake\ORM\Association\BelongsTo $Albums
+ * @property \App\Model\Table\AlbumsTable&\Cake\ORM\Association\BelongsToMany $Albums
  * @property \App\Model\Table\MoodboardsTable&\Cake\ORM\Association\BelongsTo $Moodboards
  * @property \App\Model\Table\ShootingTachesTable&\Cake\ORM\Association\HasMany $ShootingTaches
  * @method \App\Model\Entity\Shooting newEmptyEntity()
@@ -57,8 +57,10 @@ class ShootingsTable extends Table
         $this->belongsTo('Photos', [
             'foreignKey' => 'photo_id',
         ]);
-        $this->belongsTo('Albums', [
-            'foreignKey' => 'album_id',
+        $this->belongsToMany('Albums', [
+            'foreignKey' => 'shooting_id',
+            'targetForeignKey' => 'album_id',
+            'joinTable' => 'albums_shootings',
         ]);
         $this->belongsTo('Moodboards', [
             'foreignKey' => 'moodboard_id',
@@ -100,10 +102,6 @@ class ShootingsTable extends Table
         $validator
             ->integer('photo_id')
             ->allowEmptyString('photo_id');
-
-        $validator
-            ->integer('album_id')
-            ->allowEmptyString('album_id');
 
         $validator
             ->date('date_shooting')
@@ -150,7 +148,6 @@ class ShootingsTable extends Table
         $rules->add($rules->isUnique(['slug']), ['errorField' => 'slug']);
         $rules->add($rules->existsIn(['modele_id'], 'Modeles'), ['errorField' => 'modele_id']);
         $rules->add($rules->existsIn(['photo_id'], 'Photos'), ['errorField' => 'photo_id']);
-        $rules->add($rules->existsIn(['album_id'], 'Albums'), ['errorField' => 'album_id']);
         $rules->add($rules->existsIn(['moodboard_id'], 'Moodboards'), ['errorField' => 'moodboard_id']);
 
         return $rules;

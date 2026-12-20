@@ -117,6 +117,18 @@ class CrudControllerTest extends TestCase
                 continue;
             }
 
+            // `albums._ids` : liste à cocher d'une association, pas une colonne.
+            if (str_ends_with($champ, '._ids')) {
+                $this->assertTrue($table->hasAssociation(ucfirst(substr($champ, 0, -5))), sprintf(
+                    '%s déclare le champ « %s », sans association correspondante dans %s.',
+                    $reflet->getShortName(),
+                    $champ,
+                    $modele,
+                ));
+
+                continue;
+            }
+
             $this->assertTrue($schema->hasColumn($champ), sprintf(
                 '%s déclare le champ « %s », absent de la table %s.',
                 $reflet->getShortName(),

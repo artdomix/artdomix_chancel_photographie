@@ -7,7 +7,7 @@ use App\Service\Notification\Notifieur;
 use Cake\Datasource\EntityInterface;
 
 /**
- * Séances photo, qui relient un modèle, une date et un album.
+ * Séances photo, qui relient un modèle, une date et des albums.
  */
 class ShootingsController extends CrudController
 {
@@ -46,13 +46,14 @@ class ShootingsController extends CrudController
                 'empty' => '— Aucun modèle —',
                 'label' => 'Modèle',
             ],
-            'album_id' => [
+            'albums._ids' => [
                 'type' => 'select',
+                'multiple' => 'checkbox',
                 // `treeList` restitue la hiérarchie : sans elle, deux albums
                 // homonymes dans des branches différentes seraient indiscernables.
                 'options' => $this->fetchTable('Albums')->find('treeList', spacer: ' — ')->toArray(),
-                'empty' => '— Aucun album —',
-                'label' => 'Album associé',
+                'label' => 'Albums associés',
+                'aide' => 'Un ou plusieurs. Seuls les albums publics sont montrés sur la page de la séance.',
             ],
             'photo_id' => [
                 'type' => 'select',

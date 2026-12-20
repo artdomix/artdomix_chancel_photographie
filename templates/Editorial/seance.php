@@ -1,10 +1,9 @@
 <?php
 /**
- * Une séance : son récit, son modèle, et les images de l'album associé.
+ * Une séance : son récit, son modèle, et les images des albums associés.
  *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Shooting $seance
- * @var \App\Model\Entity\Album|null $album
  */
 
 $modele = $seance->modele;
@@ -97,7 +96,12 @@ $details = array_filter([
     </aside>
 </section>
 
-<?php if ($album !== null && count($album->photos) > 0) : ?>
+<?php foreach ($seance->albums as $album) : ?>
+    <?php
+    if ($album->photos === []) {
+        continue;
+    }
+    ?>
     <section class="conteneur mt-24 md:mt-32">
         <div class="mb-12 flex flex-wrap items-end justify-between gap-6">
             <div>
@@ -110,4 +114,4 @@ $details = array_filter([
         </div>
         <?= $this->element('grille_photos', ['photos' => $album->photos, 'serie' => $album->slug]) ?>
     </section>
-<?php endif; ?>
+<?php endforeach; ?>

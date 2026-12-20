@@ -325,8 +325,8 @@ Depuis Administration → **Réglages**, quelques clés pilotent le thème :
   pied de page. Une clé absente ou une adresse invalide n'affiche rien.
 
 Les **séances** (Administration → Shootings) et leurs **modèles** cochés « en
-ligne » apparaissent sur `/seances`. Un modèle retiré n'y est plus nommé, et
-l'album d'une séance n'est montré que s'il est public.
+ligne » apparaissent sur `/seances`. Un modèle retiré n'y est plus nommé. Une
+séance peut être reliée à plusieurs albums ; seuls les albums publics sont montrés.
 
 ### Vidéo de l'accueil
 

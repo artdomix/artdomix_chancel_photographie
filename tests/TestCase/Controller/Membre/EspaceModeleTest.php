@@ -436,7 +436,8 @@ class EspaceModeleTest extends TestCase
                 'album_id' => $album->id, 'photo_id' => $this->creerPhoto($nom), 'ordre' => 0,
             ]));
             $this->table('Shootings')->saveOrFail($this->table('Shootings')->newEntity([
-                'titre' => self::TITRE . ' ' . $nom, 'modele_id' => $this->fiche->id, 'album_id' => $album->id,
+                'titre' => self::TITRE . ' ' . $nom, 'modele_id' => $this->fiche->id,
+                'albums' => ['_ids' => [$album->id]],
                 'date_shooting' => Date::today()->subDays(3), 'actif' => true,
             ]));
         }

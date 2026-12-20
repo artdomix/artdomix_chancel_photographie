@@ -7,6 +7,7 @@ use App\Model\Entity\Shooting;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
+use Cake\ORM\Query\SelectQuery;
 
 /**
  * Séances du modèle connecté : celles à préparer, et celles qui sont passées.
@@ -70,15 +71,11 @@ class SeancesController extends AppController
             $moodboard = null;
         }
 
-        $album = $seance->album_id === null
-            ? null
-            : $this->fetchTable('Albums')->find('publics')->where(['Albums.id' => $seance->album_id])->first();
-
         $enLigne = $this->fetchTable('Shootings')->find('publiques')
             ->where(['Shootings.id' => $seance->id])
             ->count() > 0;
 
-        $this->set(compact('seance', 'moodboard', 'album', 'enLigne'));
+        $this->set(compact('seance', 'moodboard', 'enLigne'));
         $this->set('peutCocher', $this->Authorization->can($seance, 'cocher'));
         $this->set('title', $seance->titre);
     }
@@ -128,7 +125,14 @@ class SeancesController extends AppController
         /** @var \App\Model\Entity\Shooting|null $seance */
         $seance = $this->fetchTable('Shootings')->find()
             ->where(['Shootings.id' => (int)$id])
-            ->contain(['Modeles', 'Photos', 'Moodboards', 'ShootingTaches'])
+            ->contain([
+                'Modeles',
+                'Photos',
+                'Moodboards',
+                'ShootingTaches',
+                // Le modèle les ouvre sur le site : un album privé y serait introuvable.
+                'Albums' => fn(SelectQuery $q) => $q->find('publics')->orderBy(['Albums.lft' => 'ASC']),
+            ])
             ->first();
 
         if ($seance === null) {

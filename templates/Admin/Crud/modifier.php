@@ -49,6 +49,16 @@ if ($editeur) {
             ? ['label' => ['class' => 'text-sm text-gris']]
             : ['label' => $label, 'class' => $champ];
 
+        // Liste à cocher : dans un cadre défilant, pour que quelques dizaines de
+        // choix ne repoussent pas la suite du formulaire hors de l'écran.
+        if (($options['multiple'] ?? null) === 'checkbox') {
+            $defauts = ['label' => $label, 'templates' => [
+                'checkboxWrapper' => '<div class="text-sm">{{label}}</div>',
+                'multicheckboxWrapper' => '<fieldset class="max-h-72 space-y-1 overflow-y-auto border '
+                    . 'border-white/20 bg-noir-clair p-3">{{content}}</fieldset>',
+            ]];
+        }
+
         // Les options déclarées par le contrôleur priment sur les valeurs par
         // défaut, y compris pour le libellé.
         $options += $defauts;

@@ -59,11 +59,11 @@ class EditorialController extends AppController
 
         $seances = $this->fetchTable('Shootings')->find('publiques')
             ->where(['Shootings.modele_id' => $modele->id])
-            ->contain(['Photos'])
+            ->contain(['Photos', 'Albums'])
             ->orderBy(['Shootings.date_shooting' => 'DESC', 'Shootings.titre' => 'ASC'])
             ->all();
 
-        $albums = $seances->extract('album_id')->filter()->toList();
+        $albums = $seances->extract('albums.{*}.id')->toList();
         $photos = [];
 
         if ($albums !== []) {
@@ -110,26 +110,26 @@ class EditorialController extends AppController
             // Un modèle retiré du site ne doit plus être nommé, même sur une
             // séance restée en ligne : c'est souvent une demande de la personne.
             'Modeles' => fn(SelectQuery $q) => $q->where(['Modeles.actif' => true])->contain(['Photos']),
+            // Seuls les albums publics : une séance en ligne peut aussi être
+            // reliée à un album encore privé, qu'il ne faut pas exposer.
+            'Albums' => fn(SelectQuery $q) => $q->find('publics')->orderBy(['Albums.lft' => 'ASC']),
         ]);
 
         if ($seance->estAVenir() && !$seance->date_shooting->isToday()) {
             throw new NotFoundException();
         }
 
-        // L'album n'est chargé que s'il est public : une séance en ligne peut
-        // pointer vers un album encore privé, qu'il ne faut pas exposer.
-        $album = null;
+        // Album par album : une limite posée sur un chargement groupé vaudrait
+        // pour l'ensemble, et le premier album priverait les suivants de photos.
+        $albums = $this->fetchTable('Albums');
 
-        if ($seance->album_id !== null) {
-            $album = $this->fetchTable('Albums')->find('publics')
-                ->where(['Albums.id' => $seance->album_id])
-                ->contain(['Photos' => fn(SelectQuery $q) => $q->find('actives')
-                    ->orderBy(['AlbumsPhotos.ordre' => 'ASC'])
-                    ->limit(24)])
-                ->first();
+        foreach ($seance->albums as $album) {
+            $albums->loadInto($album, ['Photos' => fn(SelectQuery $q) => $q->find('actives')
+                ->orderBy(['AlbumsPhotos.ordre' => 'ASC'])
+                ->limit(24)]);
         }
 
-        $this->set(compact('seance', 'album'));
+        $this->set(compact('seance'));
         $this->set('title', $seance->titre . ' — Chancel Photographie');
     }
 
