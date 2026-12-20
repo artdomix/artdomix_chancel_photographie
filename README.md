@@ -263,8 +263,9 @@ mieux vaut importer en local puis transférer `storage/originaux/` et
 - [ ] `tmp/`, `logs/`, `webroot/media/photos/`, `storage/originaux/` inscriptibles
 - [ ] HTTPS actif et redirection vérifiée (`.htaccess` racine)
 - [ ] envoi SMTP testé depuis le formulaire de contact
-- [ ] AVIF vérifié : `php -r 'var_dump(function_exists("imageavif"));'` — s'il
-      manque, le site retombe seul sur WebP et JPEG, rien à modifier
+- [ ] Imagick vérifié : `php -r 'var_dump(extension_loaded("imagick"));'` — s'il
+      manque, le site utilise GD à la place : les imports sont plus lents, rien
+      à modifier
 - [ ] `/sitemap.xml` et `/robots.txt` répondent sur le domaine de production
 - [ ] page d'accueil ouverte une fois **sans cache** : les appels à
       `cdn.jsdelivr.net` doivent tous répondre 200 (styles et animations)
@@ -519,7 +520,7 @@ contrôler au premier déploiement :
 
 1. la version exacte de MySQL de l'hébergeur (le code s'en tient au
    dénominateur commun MySQL 5.7 / 8 / MariaDB) ;
-2. la présence de l'AVIF dans le GD du serveur ;
+2. la présence d'Imagick, et son support du WebP, sur le serveur ;
 3. la réécriture d'URL Apache et la redirection HTTPS ;
 4. l'envoi SMTP réel ;
 5. le chargement effectif des assets CDN — l'environnement de développement

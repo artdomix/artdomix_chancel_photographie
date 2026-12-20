@@ -5,7 +5,7 @@ namespace App\Service\Instagram;
 
 use App\Model\Entity\Photo;
 use App\Model\Enum\CadrageInstagram;
-use Intervention\Image\Drivers\Gd\Driver;
+use App\Service\Image\DerivativeGenerator;
 use Intervention\Image\ImageManager;
 
 /**
@@ -48,7 +48,7 @@ class PreparateurImage
         protected string $racinePhotos,
         protected string $racineSortie,
     ) {
-        $this->manager = new ImageManager(new Driver());
+        $this->manager = DerivativeGenerator::gestionnaire();
     }
 
     /**

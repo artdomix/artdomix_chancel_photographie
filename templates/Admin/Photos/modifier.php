@@ -52,14 +52,6 @@ $metadonnees = $exif === null ? [] : array_filter([
             <?php endif; ?>
         </p>
 
-        <?php if (!$photo->has_avif) : ?>
-            <?php
-            // L'AVIF est conditionnel : le GD de l'hébergeur ne le fournit pas
-            // toujours. Le signaler évite de chercher un fichier absent.
-            ?>
-            <p class="mt-2 text-xs text-gris">Pas de déclinaison AVIF pour cette photo.</p>
-        <?php endif; ?>
-
         <?php if ($metadonnees !== []) : ?>
             <h2 class="mb-2 mt-8 text-sm uppercase tracking-titre text-gris">Métadonnées</h2>
             <dl class="grid grid-cols-[6rem_1fr] gap-y-1 text-xs">

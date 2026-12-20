@@ -10,11 +10,10 @@ use Cake\View\Helper;
 /**
  * Rend les photos en `<picture>` avec les formats et tailles adaptés.
  *
- * Le navigateur choisit lui-même le meilleur format disponible : AVIF s'il sait
- * le lire, sinon WebP, sinon JPEG. Les `<source>` ne sont écrites que pour les
- * formats réellement présents sur le disque — d'où les drapeaux `has_avif` et
- * `has_webp` portés par chaque photo, l'AVIF n'étant pas garanti chez
- * l'hébergeur.
+ * Toutes les tailles existent en JPEG, et le navigateur prend celle qui convient
+ * à l'écran. Seule la plus grande existe aussi en WebP : elle sert aux grands
+ * affichages et à la lightbox, si la photo en a une — d'où le drapeau
+ * `has_webp`, ce format n'étant pas garanti chez l'hébergeur.
  */
 class PhotoHelper extends Helper
 {
@@ -53,6 +52,8 @@ class PhotoHelper extends Helper
 
         $attributs = [
             'src' => $this->url($photo, $variante, 'jpeg'),
+            'srcset' => $this->srcset($photo, 'jpeg'),
+            'sizes' => (string)$options['sizes'],
             'alt' => (string)($photo->alt ?? $photo->titre ?? ''),
             'width' => $largeur,
             'height' => (int)round($largeur / $ratio),
@@ -88,17 +89,19 @@ class PhotoHelper extends Helper
         }
 
         if ($options['lightbox']) {
-            $attributs['data-lightbox-src'] = $this->url($photo, 'large', 'jpeg');
+            $attributs['data-lightbox-src'] = $this->url($photo, 'large', $photo->has_webp ? 'webp' : 'jpeg');
         }
 
         $sources = '';
 
-        foreach ($this->formatsDisponibles($photo) as $format) {
-            $sources .= sprintf(
-                '<source type="image/%s" srcset="%s" sizes="%s">',
-                $format,
-                h($this->srcset($photo, $format)),
-                h((string)$options['sizes']),
+        // Réservée aux écrans larges : le WebP n'existant qu'en 2048 px, un
+        // téléphone téléchargerait sinon la plus grande taille, alors qu'un
+        // JPEG plus petit lui suffit.
+        if ($variante === 'large' && $photo->has_webp) {
+            $sources = sprintf(
+                '<source type="image/webp" media="(min-width: %dpx)" srcset="%s">',
+                $variantes['content']->largeurMax + 1,
+                h($this->url($photo, 'large', 'webp')),
             );
         }
 
@@ -186,25 +189,6 @@ class PhotoHelper extends Helper
         }
 
         return implode(', ', $entrees);
-    }
-
-    /**
-     * @param \App\Model\Entity\Photo $photo Photo concernée.
-     * @return list<string>
-     */
-    protected function formatsDisponibles(Photo $photo): array
-    {
-        $formats = [];
-
-        if ($photo->has_avif) {
-            $formats[] = 'avif';
-        }
-
-        if ($photo->has_webp) {
-            $formats[] = 'webp';
-        }
-
-        return $formats;
     }
 
     /**

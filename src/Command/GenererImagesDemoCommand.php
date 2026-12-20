@@ -10,8 +10,6 @@ use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
-use Intervention\Image\Drivers\Gd\Driver;
-use Intervention\Image\ImageManager;
 
 /**
  * Fabrique des images de remplacement pour les photos du jeu de démonstration.
@@ -196,7 +194,7 @@ class GenererImagesDemoCommand extends Command
         PhotosTable $photos,
     ): bool {
         $avif = is_file($generateur->cheminVariante($photo->fichier, 'grid', 'avif'));
-        $webp = is_file($generateur->cheminVariante($photo->fichier, 'grid', 'webp'));
+        $webp = is_file($generateur->cheminVariante($photo->fichier, 'large', 'webp'));
         $manqueApercu = $photo->lqip === null || $photo->couleur_dominante === null;
 
         if ($photo->has_avif === $avif && $photo->has_webp === $webp && !$manqueApercu) {
@@ -210,7 +208,7 @@ class GenererImagesDemoCommand extends Command
             $reference = $generateur->cheminVariante($photo->fichier, 'content', 'jpeg');
 
             if (is_file($reference)) {
-                $manager = new ImageManager(new Driver());
+                $manager = DerivativeGenerator::gestionnaire();
                 $image = $manager->read($reference);
 
                 $photo->largeur = $photo->largeur ?: $image->width();

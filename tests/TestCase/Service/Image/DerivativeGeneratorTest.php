@@ -56,19 +56,83 @@ class DerivativeGeneratorTest extends TestCase
     /**
      * @return void
      */
-    public function testGenereToutesLesVariantesDansTousLesFormats(): void
+    public function testGenereToutesLesVariantesEtLeWebpDeLaGrande(): void
     {
         $resultat = $this->generateur->generer($this->fixture('paysage.jpg'), 'essai');
 
-        $formatsAttendus = 1 + (DerivativeGenerator::supporteWebp() ? 1 : 0) + (DerivativeGenerator::supporteAvif() ? 1 : 0);
-        $attendu = count(VarianteImage::toutes()) * $formatsAttendus;
+        $webp = DerivativeGenerator::supporteWebp();
 
-        $this->assertCount($attendu, $resultat->fichiers);
+        $this->assertCount(count(VarianteImage::toutes()) + ($webp ? 1 : 0), $resultat->fichiers);
+        $this->assertSame($webp, $resultat->webp);
+        $this->assertSame($webp, is_file($this->generateur->cheminVariante('essai', 'large', 'webp')));
+        $this->assertFileDoesNotExist($this->generateur->cheminVariante('essai', 'grid', 'webp'));
+        $this->assertFileDoesNotExist($this->generateur->cheminVariante('essai', 'large', 'avif'));
 
         foreach ($resultat->fichiers as $fichier) {
             $this->assertFileExists($fichier);
             $this->assertGreaterThan(0, filesize($fichier));
         }
+    }
+
+    /**
+     * Les fichiers AVIF des anciens imports ne survivent pas à leur photo.
+     *
+     * @return void
+     */
+    public function testLesAnciensAvifSontNettoyes(): void
+    {
+        $ancien = $this->generateur->cheminVariante('ancien', 'grid', 'avif');
+        file_put_contents($ancien, 'ancien');
+
+        $this->assertSame(1, $this->generateur->supprimer('ancien'));
+        $this->assertFileDoesNotExist($ancien);
+    }
+
+    /**
+     * Les métadonnées de l'original, dont le GPS, ne sortent pas dans les
+     * fichiers publics.
+     *
+     * @return void
+     */
+    public function testLesDerivesNePortentPasDeMetadonnees(): void
+    {
+        // Segment EXIF minimal, avec le nom d'appareil « SECRET », inséré
+        // juste après l'en-tête du JPEG.
+        $tiff = "II*\0" . pack('V', 8) . pack('v', 1)
+            . pack('vvVV', 0x0110, 2, 7, 26) . pack('V', 0) . "SECRET\0";
+        $segment = "Exif\0\0" . $tiff;
+        $jpeg = (string)file_get_contents($this->fixture('paysage.jpg'));
+        $source = $this->sortie . DS . 'source.jpg';
+        file_put_contents(
+            $source,
+            substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($segment) + 2) . $segment . substr($jpeg, 2),
+        );
+        $this->assertStringContainsString('SECRET', (string)file_get_contents($source));
+
+        $resultat = $this->generateur->generer($source, 'prive');
+
+        foreach ($resultat->fichiers as $fichier) {
+            $this->assertStringNotContainsString('SECRET', (string)file_get_contents($fichier));
+        }
+    }
+
+    /**
+     * Le filigrane s'écrit dans le coin de la grande taille, et là seulement.
+     *
+     * @return void
+     */
+    public function testLeFiligraneNeMarqueQueLaGrandeTaille(): void
+    {
+        $this->generateur->generer($this->fixture('paysage.jpg'), 'sans');
+        (new DerivativeGenerator($this->sortie, ['filigrane' => true, 'filigrane_texte' => 'Chancel']))
+            ->generer($this->fixture('paysage.jpg'), 'avec');
+
+        $empreinte = fn(string $nom, string $variante): string => (string)md5_file(
+            $this->generateur->cheminVariante($nom, $variante, 'jpeg'),
+        );
+
+        $this->assertNotSame($empreinte('sans', 'large'), $empreinte('avec', 'large'));
+        $this->assertSame($empreinte('sans', 'content'), $empreinte('avec', 'content'));
     }
 
     /**

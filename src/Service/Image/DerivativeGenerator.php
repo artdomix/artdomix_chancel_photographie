@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Service\Image;
 
-use Intervention\Image\Drivers\Gd\Driver;
+use Imagick;
+use Intervention\Image\Drivers\Gd\Driver as PiloteGd;
+use Intervention\Image\Drivers\Imagick\Driver as PiloteImagick;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use RuntimeException;
@@ -25,7 +27,10 @@ use RuntimeException;
 class DerivativeGenerator
 {
     /**
-     * Formats de sortie, du plus efficace au plus compatible.
+     * Formats qu'une photo peut avoir sur le disque.
+     *
+     * L'AVIF n'est plus produit, mais il reste dans la liste : supprimer ou
+     * régénérer une photo efface ainsi les fichiers des anciens imports.
      */
     public const FORMATS = ['avif', 'webp', 'jpeg'];
 
@@ -39,30 +44,48 @@ class DerivativeGenerator
         protected string $racineMedia,
         protected array $options = [],
     ) {
-        // Pilote GD explicitement : Imagick n'est pas garanti sur un mutualisé,
-        // et un pilote choisi implicitement changerait de comportement selon
-        // l'hébergeur.
-        $this->manager = new ImageManager(new Driver());
+        $this->manager = self::gestionnaire();
     }
 
     /**
-     * L'AVIF dépend de la compilation de GD : présent sur PHP 8.4 en local, pas
-     * forcément chez l'hébergeur. On teste plutôt que de supposer, et la photo
-     * enregistre ce qui a réellement été écrit.
+     * Moteur d'images commun au site : Imagick, nettement plus rapide que GD
+     * pour réduire une photo de 30 mégapixels.
      *
+     * Le repli sur GD évite qu'un hébergeur sans Imagick bloque tout import.
+     *
+     * `strip` retire les métadonnées des fichiers produits. GD le faisait de
+     * fait ; Imagick, lui, recopierait les coordonnées GPS de la prise de vue
+     * dans des images publiques.
+     *
+     * @return \Intervention\Image\ImageManager
+     */
+    public static function gestionnaire(): ImageManager
+    {
+        return new ImageManager(
+            self::imagickDisponible() ? new PiloteImagick() : new PiloteGd(),
+            strip: true,
+        );
+    }
+
+    /**
      * @return bool
      */
-    public static function supporteAvif(): bool
+    public static function imagickDisponible(): bool
     {
-        return function_exists('imageavif');
+        return extension_loaded('imagick');
     }
 
     /**
+     * Le WebP dépend de la compilation du moteur. On teste plutôt que de
+     * supposer, et la photo enregistre ce qui a réellement été écrit.
+     *
      * @return bool
      */
     public static function supporteWebp(): bool
     {
-        return function_exists('imagewebp');
+        return self::imagickDisponible()
+            ? Imagick::queryFormats('WEBP') !== []
+            : function_exists('imagewebp');
     }
 
     /**
@@ -83,7 +106,6 @@ class DerivativeGenerator
         $largeur = $source->width();
         $hauteur = $source->height();
 
-        $formats = $this->formatsDisponibles();
         $fichiers = [];
 
         foreach (VarianteImage::toutes() as $variante) {
@@ -93,7 +115,7 @@ class DerivativeGenerator
                 $image = $this->appliquerFiligrane($image);
             }
 
-            foreach ($formats as $format) {
+            foreach ($this->formatsPour($variante) as $format) {
                 $chemin = $this->cheminVariante($nomBase, $variante->nom, $format);
                 $this->ecrire($image, $chemin, $format, $variante->qualite);
                 $fichiers[] = $chemin;
@@ -105,8 +127,8 @@ class DerivativeGenerator
             hauteur: $hauteur,
             lqip: $this->genererLqip($source),
             couleurDominante: $this->couleurDominante($source),
-            avif: in_array('avif', $formats, true),
-            webp: in_array('webp', $formats, true),
+            avif: false,
+            webp: self::supporteWebp(),
             fichiers: $fichiers,
         );
     }
@@ -150,21 +172,12 @@ class DerivativeGenerator
     }
 
     /**
+     * @param \App\Service\Image\VarianteImage $variante Variante à écrire.
      * @return list<string>
      */
-    protected function formatsDisponibles(): array
+    protected function formatsPour(VarianteImage $variante): array
     {
-        $formats = ['jpeg'];
-
-        if (self::supporteWebp()) {
-            array_unshift($formats, 'webp');
-        }
-
-        if (self::supporteAvif()) {
-            array_unshift($formats, 'avif');
-        }
-
-        return $formats;
+        return $variante->webp && self::supporteWebp() ? ['webp', 'jpeg'] : ['jpeg'];
     }
 
     /**
@@ -204,7 +217,6 @@ class DerivativeGenerator
         }
 
         match ($format) {
-            'avif' => $image->toAvif($qualite)->save($chemin),
             'webp' => $image->toWebp($qualite)->save($chemin),
             default => $image->toJpeg($qualite)->save($chemin),
         };
@@ -234,7 +246,7 @@ class DerivativeGenerator
      */
     protected function couleurDominante(ImageInterface $source): string
     {
-        // Réduire à 1 px délègue la moyenne pondérée à GD : plus rapide et plus
+        // Réduire à 1 px délègue la moyenne pondérée au moteur : plus rapide et plus
         // fidèle qu'un échantillonnage manuel.
         $pixel = (clone $source)->scale(width: 1, height: 1)->pickColor(0, 0);
 
@@ -263,6 +275,24 @@ class DerivativeGenerator
             return $image;
         }
 
+        // Imagick exige un fichier de police, que le dépôt n'a pas. Le texte est
+        // donc dessiné par GD, qui a la sienne, puis posé sur la photo.
+        if (self::imagickDisponible()) {
+            $calque = (new ImageManager(new PiloteGd()))->create(min(800, $image->width()), 60);
+
+            return $image->place((string)$this->ecrireFiligrane($calque, $texte)->toPng(), 'bottom-right');
+        }
+
+        return $this->ecrireFiligrane($image, $texte);
+    }
+
+    /**
+     * @param \Intervention\Image\Interfaces\ImageInterface $image Image où écrire.
+     * @param string $texte Texte du filigrane.
+     * @return \Intervention\Image\Interfaces\ImageInterface
+     */
+    protected function ecrireFiligrane(ImageInterface $image, string $texte): ImageInterface
+    {
         return $image->text($texte, $image->width() - 24, $image->height() - 24, function ($police): void {
             $police->size(max(14, (int)($this->options['filigrane_taille'] ?? 18)));
             $police->color('rgba(255, 255, 255, 0.55)');
