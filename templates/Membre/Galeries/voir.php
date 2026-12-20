@@ -90,7 +90,7 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-4 py-3 focus:border-cor
             <?php foreach ($galerie->galerie_commentaires as $retour) : ?>
                 <li class="border-l-2 border-white/10 pl-4">
                     <p class="text-sm text-gris">
-                        <?= h($retour->user->nom_complet ?? $retour->auteur ?? 'Anonyme') ?>
+                        <?= h($retour->auteur ?: ($retour->user->nom_complet ?? 'Anonyme')) ?>
                         — <?= h($retour->created?->format('d/m/Y à H:i')) ?>
                     </p>
                     <p class="mt-2"><?= nl2br(h($retour->contenu)) ?></p>

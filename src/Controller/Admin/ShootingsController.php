@@ -85,7 +85,8 @@ class ShootingsController extends CrudController
                     ->toArray(),
                 'empty' => '— Aucun moodboard —',
                 'label' => 'Préparation — moodboard',
-                'aide' => 'Le relier ici suffit à l\'ouvrir au modèle.',
+                'aide' => 'Le relier ici suffit : le modèle le retrouve dans son espace et le commente. '
+                    . 'S\'il est de type « préparation », il peut aussi y ajouter des photos et le modifier.',
             ],
             'liste_taches' => [
                 'type' => 'textarea',

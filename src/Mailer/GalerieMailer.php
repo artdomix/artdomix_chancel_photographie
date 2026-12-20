@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Mailer;
 
 use App\Model\Entity\Galerie;
+use App\Model\Entity\GalerieCommentaire;
 use App\Model\Entity\User;
 use Cake\Mailer\Mailer;
 
@@ -32,5 +33,30 @@ class GalerieMailer extends Mailer
             ->setViewVars(compact('galerie', 'client', 'lien'))
             ->viewBuilder()
             ->setTemplate('galerie_livraison');
+    }
+
+    /**
+     * Prévient le photographe d'un retour sur une livraison.
+     *
+     * @param \App\Model\Entity\Galerie $galerie Galerie commentée.
+     * @param \App\Model\Entity\GalerieCommentaire $retour Retour déposé.
+     * @param \App\Model\Entity\User $auteur Auteur du retour.
+     * @param string $destinataire Adresse du photographe.
+     * @param string $lien Adresse des retours dans l'administration.
+     * @return void
+     */
+    public function retour(
+        Galerie $galerie,
+        GalerieCommentaire $retour,
+        User $auteur,
+        string $destinataire,
+        string $lien,
+    ): void {
+        $this->setTo($destinataire)
+            ->setSubject(__('Retour sur la galerie « {0} »', $galerie->nom))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('galerie', 'retour', 'auteur', 'lien'))
+            ->viewBuilder()
+            ->setTemplate('galerie_retour');
     }
 }

@@ -39,11 +39,7 @@ class MoodboardPolicy
             return true;
         }
 
-        $moi = (int)$identite->getIdentifier();
-
-        // Un moodboard joint à une séance s'ouvre aussi à son modèle, même s'il
-        // est adressé à quelqu'un d'autre ou à personne.
-        return $this->participe($moodboard, $moi) || $this->prepareUneSeanceDe($moodboard, $moi);
+        return $this->participe($moodboard, (int)$identite->getIdentifier());
     }
 
     /**
@@ -183,7 +179,7 @@ class MoodboardPolicy
     }
 
     /**
-     * Créateur, destinataire ou membre assigné.
+     * Créateur, destinataire, membre assigné ou modèle d'une séance reliée.
      *
      * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
      * @param int $compte Identifiant du compte.
@@ -197,6 +193,10 @@ class MoodboardPolicy
     }
 
     /**
+     * Le modèle d'une séance vaut membre assigné sur le moodboard qui la
+     * prépare : il en est le premier concerné, sans que le photographe ait à
+     * l'ajouter une seconde fois.
+     *
      * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
      * @param int $compte Identifiant du compte.
      * @return bool
@@ -204,7 +204,8 @@ class MoodboardPolicy
     protected function estAssigne(Moodboard $moodboard, int $compte): bool
     {
         return $this->fetchTable('Moodboards')->getAssociation('Membres')->junction()
-            ->exists(['moodboard_id' => $moodboard->id, 'user_id' => $compte]);
+            ->exists(['moodboard_id' => $moodboard->id, 'user_id' => $compte])
+            || $this->prepareUneSeanceDe($moodboard, $compte);
     }
 
     /**

@@ -55,6 +55,7 @@ $raccourcis = [
     $libelles = [
         'Candidatures' => 'Candidatures à étudier',
         'Retours' => 'Retours à relire',
+        'RetoursGaleries' => 'Retours de galerie à lire',
         'Modeles' => 'Fiches modèles à valider',
     ];
     ?>

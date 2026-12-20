@@ -87,7 +87,9 @@ class MoodboardsController extends AppController
         $this->set('peutModifier', $this->Authorization->can($moodboard, 'modifier'));
         $this->set('peutAdministrer', $this->Authorization->can($moodboard, 'administrer'));
         // Qui compose le moodboard ne regarde pas un simple visiteur.
-        $this->set('participe', $this->Authorization->can($moodboard, 'discuter'));
+        $participe = $this->Authorization->can($moodboard, 'discuter');
+        $this->set('participe', $participe);
+        $this->set('modelesSeances', $participe ? $this->modelesDesSeances($moodboard) : []);
         $this->set('maxPhotosMembre', self::MAX_PHOTOS_MEMBRE);
         $this->set('peutMettreEnFavori', $this->Authorization->can($moodboard, 'mettreEnFavori'));
         $this->set('favoris', $this->favorisDuMembre((int)$moodboard->id));
@@ -252,7 +254,10 @@ class MoodboardsController extends AppController
             return $retour;
         }
 
-        $dejaLa = array_map(fn(User $m): int => $m->id, $moodboard->membres);
+        $dejaLa = array_map(
+            fn(User $m): int => $m->id,
+            [...$moodboard->membres, ...$this->modelesDesSeances($moodboard)],
+        );
 
         if (in_array($membre->id, [...$dejaLa, $moodboard->user_id, $moodboard->destinataire_id], true)) {
             $this->Flash->info(__('Cette personne participe déjà au moodboard.'));
@@ -341,7 +346,10 @@ class MoodboardsController extends AppController
     protected function annoncerCommentaire(Moodboard $moodboard): void
     {
         $moi = (int)$this->Authentication->getIdentity()->getIdentifier();
-        $participants = array_map(fn(User $m): int => $m->id, $moodboard->membres);
+        $participants = array_map(
+            fn(User $m): int => $m->id,
+            [...$moodboard->membres, ...$this->modelesDesSeances($moodboard)],
+        );
         $participants = array_diff(
             array_filter([...$participants, $moodboard->user_id, $moodboard->destinataire_id]),
             [$moi],
@@ -363,6 +371,18 @@ class MoodboardsController extends AppController
                 false,
             );
         }
+    }
+
+    /**
+     * @param \App\Model\Entity\Moodboard $moodboard Moodboard visé.
+     * @return list<\App\Model\Entity\User>
+     */
+    protected function modelesDesSeances(Moodboard $moodboard): array
+    {
+        /** @var \App\Model\Table\MoodboardsTable $moodboards */
+        $moodboards = $this->fetchTable('Moodboards');
+
+        return $moodboards->modelesDesSeances((int)$moodboard->id);
     }
 
     /**

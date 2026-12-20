@@ -110,7 +110,7 @@ $this->append('script', $this->Assets->moodboard());
 <?php endif; ?>
 
 <?php if ($participe) : ?>
-    <?= $this->element('membre/participants_moodboard', compact('moodboard', 'peutAdministrer')) ?>
+    <?= $this->element('membre/participants_moodboard', compact('moodboard', 'peutAdministrer', 'modelesSeances')) ?>
 <?php endif; ?>
 
 <?php if ($moodboard->commentaires_actifs) : ?>

@@ -42,6 +42,8 @@ class TableauController extends AppController
                     ->where(['statut' => StatutCandidature::Nouvelle])->count(),
                 'Retours' => $this->fetchTable('MoodboardCommentaires')->find()
                     ->where(['valide' => false])->count(),
+                'RetoursGaleries' => $this->fetchTable('GalerieCommentaires')->find()
+                    ->where(['lu' => false])->count(),
                 'Modeles' => $this->fetchTable('Modeles')->find()
                     ->where(['proposition_le IS NOT' => null])->count(),
             ]),

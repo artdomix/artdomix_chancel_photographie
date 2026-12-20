@@ -3,11 +3,16 @@ declare(strict_types=1);
 
 namespace App\Controller\Membre;
 
+use App\Mailer\GalerieMailer;
 use App\Model\Entity\Galerie;
+use App\Model\Entity\GalerieCommentaire;
+use App\Model\Enum\Role;
 use App\Service\Galerie\SelectionClient;
+use App\Service\Notification\Notifieur;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
+use Cake\Routing\Router;
 
 /**
  * Consultation des galeries livrées, côté membre connecté.
@@ -196,17 +201,49 @@ class GaleriesController extends AppController
         $this->Authorization->authorize($galerie, 'view');
 
         $commentaires = $this->fetchTable('GalerieCommentaires');
-        $commentaire = $commentaires->newEntity($this->request->getData());
+        $identite = $this->Authentication->getIdentity();
+        $duPhotographe = $identite->getOriginalData()->get('role') === Role::Admin;
+
+        // Le message seul vient du formulaire : un champ `lu` glissé dans la
+        // requête ferait disparaître le retour de ceux à traiter.
+        $commentaire = $commentaires->newEntity(
+            ['contenu' => $this->request->getData('contenu')],
+            ['fields' => ['contenu']],
+        );
         $commentaire->galerie_id = $galerie->id;
-        $commentaire->user_id = $this->Authentication->getIdentity()->getIdentifier();
+        $commentaire->user_id = $identite->getIdentifier();
+        $commentaire->lu = $duPhotographe;
+        $dejaEnAttente = $commentaires->exists(['galerie_id' => $galerie->id, 'lu' => false]);
 
         if ($commentaires->save($commentaire)) {
+            // Un seul courriel tant que le photographe n'a pas lu : trois
+            // messages d'affilée n'en font pas trois.
+            if (!$duPhotographe && !$dejaEnAttente) {
+                $this->alerterPhotographe($galerie, $commentaire);
+            }
+
             $this->Flash->success(__('Votre retour a bien été transmis.'));
         } else {
             $this->Flash->error(__("Votre retour n'a pas pu être enregistré."));
         }
 
         return $this->redirect(['action' => 'voir', $galerie->id]);
+    }
+
+    /**
+     * @param \App\Model\Entity\Galerie $galerie Galerie commentée.
+     * @param \App\Model\Entity\GalerieCommentaire $commentaire Retour enregistré.
+     * @return void
+     */
+    protected function alerterPhotographe(Galerie $galerie, GalerieCommentaire $commentaire): void
+    {
+        $notifieur = new Notifieur();
+        $lien = Router::url('/admin/retours-galeries', true);
+        $auteur = $this->fetchTable('Users')->get($commentaire->user_id);
+
+        $notifieur->envoyer(fn() => (new GalerieMailer())->send('retour', [
+            $galerie, $commentaire, $auteur, $notifieur->adressePhotographe(), $lien,
+        ]), 'Retour sur une galerie');
     }
 
     /**

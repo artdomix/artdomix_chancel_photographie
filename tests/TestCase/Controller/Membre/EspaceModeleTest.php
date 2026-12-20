@@ -84,6 +84,7 @@ class EspaceModeleTest extends TestCase
         $this->table('Shootings')->deleteAll(['titre LIKE' => self::TITRE . '%']);
         $this->table('Modeles')->deleteAll(['nom LIKE' => self::TITRE . '%']);
         $this->table('Moodboards')->deleteAll(['titre LIKE' => self::TITRE . '%']);
+        $this->table('Galeries')->deleteAll(['nom LIKE' => self::TITRE . '%']);
         $this->table('Albums')->deleteAll(['nom LIKE' => self::TITRE . '%']);
         $this->table('Photos')->deleteAll(['fichier LIKE' => 'test-espace-modele-%']);
         $this->table('Users')->deleteAll(['email LIKE' => '%' . self::DOMAINE]);
@@ -476,5 +477,176 @@ class EspaceModeleTest extends TestCase
                 $this->table('Modeles')->newEntity(['nom' => self::TITRE . ' ' . $nom, 'actif' => true]),
             ));
         }
+    }
+
+    /**
+     * Le modèle de la séance est traité en participant, sans être assigné.
+     *
+     * @return void
+     */
+    public function testLeModeleParticipeAuMoodboardDeSaSeance(): void
+    {
+        $preparation = $this->creerMoodboard(['type' => 'preparation', 'commentaires_actifs' => true]);
+        $this->seance->moodboard_id = $preparation;
+        $this->table('Shootings')->saveOrFail($this->seance);
+        // Deux séances sur le même moodboard ne le montrent pas deux fois.
+        $this->table('Shootings')->saveOrFail($this->table('Shootings')->newEntity([
+            'titre' => self::TITRE . ' bis', 'modele_id' => $this->fiche->id, 'moodboard_id' => $preparation,
+        ]));
+
+        $this->connecter($this->idModele);
+        $this->get('/membre');
+        $this->assertResponseOk();
+        $this->assertSame(
+            [$preparation],
+            array_map(fn($m) => $m->id, $this->viewVariable('moodboards')['preparation'] ?? []),
+        );
+
+        $this->get('/membre/moodboards/voir/' . $preparation);
+        $this->assertResponseOk();
+        $this->assertResponseContains('modèle de la séance');
+        $this->assertTrue($this->viewVariable('peutGererPhotos'));
+        $this->assertFalse($this->viewVariable('peutAdministrer'));
+
+        $this->post('/membre/moodboards/commenter/' . $preparation, ['auteur' => 'Lou', 'contenu' => 'Parfait']);
+        $this->assertRedirect();
+        $this->assertTrue($this->table('MoodboardCommentaires')->find()
+            ->where(['moodboard_id' => $preparation])->firstOrFail()->valide);
+
+        $this->connecter($this->idAutre);
+        $this->get('/membre');
+        $this->assertResponseNotContains('/membre/moodboards/voir/' . $preparation);
+    }
+
+    /**
+     * Une planche d'inspiration reste celle du photographe : on la commente.
+     *
+     * @return void
+     */
+    public function testUnePlancheDInspirationNeSeModifiePasParLeModele(): void
+    {
+        $id = $this->creerMoodboard(['type' => 'inspiration']);
+        $this->seance->moodboard_id = $id;
+        $this->table('Shootings')->saveOrFail($this->seance);
+
+        $this->connecter($this->idModele);
+        $this->get('/membre/moodboards/voir/' . $id);
+        $this->assertResponseOk();
+        $this->assertFalse($this->viewVariable('peutGererPhotos'));
+        $this->assertFalse($this->viewVariable('peutModifier'));
+        $this->get('/membre/moodboards/modifier/' . $id);
+        $this->assertResponseCode(403);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnCommentairePrevientLeModeleDeLaSeance(): void
+    {
+        $id = $this->creerMoodboard([
+            'type' => 'preparation', 'destinataire_id' => $this->idAutre, 'commentaires_actifs' => true,
+        ]);
+        $this->seance->moodboard_id = $id;
+        $this->table('Shootings')->saveOrFail($this->seance);
+
+        $this->connecter($this->idAutre);
+        $this->post('/membre/moodboards/commenter/' . $id, ['auteur' => 'Sam', 'contenu' => 'Bonjour']);
+        $this->assertSame(1, $this->table('Notifications')->find('nonLues', membre: $this->idModele)->count());
+    }
+
+    /**
+     * @param array<string, mixed> $donnees Colonnes.
+     * @return int
+     */
+    protected function creerGalerie(array $donnees = []): int
+    {
+        return $this->table('Galeries')->saveOrFail($this->table('Galeries')->newEntity($donnees + [
+            'nom' => self::TITRE, 'client_id' => $this->idModele, 'actif' => true,
+        ]))->id;
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnRetourDeGalerieArriveAuPhotographeQuiRepond(): void
+    {
+        $id = $this->creerGalerie();
+        $commentaires = $this->table('GalerieCommentaires');
+
+        $this->connecter($this->idModele);
+        // `lu` et `auteur` ne se choisissent pas depuis le formulaire.
+        $this->post('/membre/galeries/commenter/' . $id, [
+            'contenu' => 'Trop <b>sombre</b>', 'lu' => '1', 'auteur' => 'Chancel',
+        ]);
+        $this->assertRedirect();
+        $retour = $commentaires->find()->where(['galerie_id' => $id])->firstOrFail();
+        $this->assertFalse($retour->lu);
+        $this->assertNull($retour->auteur);
+        $this->assertMailCount(1);
+        $this->assertMailContains('/admin/retours-galeries');
+
+        // Le premier n'est pas encore lu : le second n'envoie rien de plus.
+        $this->post('/membre/galeries/commenter/' . $id, ['contenu' => 'Et la suivante aussi']);
+        $this->assertMailCount(1);
+
+        $this->get('/admin/retours-galeries');
+        $this->assertResponseCode(403);
+
+        $this->connecter($this->idAdmin);
+        $this->get('/admin');
+        $this->assertResponseContains('Retours de galerie à lire');
+        $this->get('/admin/retours-galeries');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Trop &lt;b&gt;sombre&lt;/b&gt;');
+
+        $this->post('/admin/retours-galeries/repondre/' . $retour->id, ['contenu' => 'Je la reprends.']);
+        $this->assertRedirect();
+        $this->assertTrue($commentaires->get($retour->id)->lu);
+        $this->assertMailCount(2);
+        $this->assertMailSentTo('modele' . self::DOMAINE);
+
+        $this->connecter($this->idModele);
+        $this->get('/membre/galeries/voir/' . $id);
+        $this->assertResponseContains('Je la reprends.');
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnRetourSeMarqueLuEtSeSupprime(): void
+    {
+        $commentaires = $this->table('GalerieCommentaires');
+        $retour = $commentaires->saveOrFail($commentaires->newEntity([
+            'galerie_id' => $this->creerGalerie(), 'user_id' => $this->idModele, 'contenu' => 'Merci',
+        ]));
+
+        $this->connecter($this->idAdmin);
+        $this->post('/admin/retours-galeries/basculer/' . $retour->id);
+        $this->assertTrue($commentaires->get($retour->id)->lu);
+        $this->post('/admin/retours-galeries/repondre/' . $retour->id, ['contenu' => '  ']);
+        $this->assertSame(1, $commentaires->find()->where(['galerie_id' => $retour->galerie_id])->count());
+        $this->post('/admin/retours-galeries/supprimer/' . $retour->id);
+        $this->assertFalse($commentaires->exists(['id' => $retour->id]));
+    }
+
+    /**
+     * Lui envoyer un lien qui répond « introuvable » serait pire que rien.
+     *
+     * @return void
+     */
+    public function testUneReponseSurUneGalerieExpireeNEnvoieRien(): void
+    {
+        $commentaires = $this->table('GalerieCommentaires');
+        $id = $this->creerGalerie();
+        $this->table('Galeries')->updateAll(['expires_at' => new DateTime('-1 day')], ['id' => $id]);
+        $retour = $commentaires->saveOrFail($commentaires->newEntity([
+            'galerie_id' => $id, 'user_id' => $this->idModele, 'contenu' => 'Merci',
+        ]));
+
+        $this->connecter($this->idAdmin);
+        $this->post('/admin/retours-galeries/repondre/' . $retour->id, ['contenu' => 'Avec plaisir']);
+        $this->assertRedirect();
+        $this->assertMailCount(0);
+        $this->assertSame(2, $commentaires->find()->where(['galerie_id' => $id])->count());
     }
 }

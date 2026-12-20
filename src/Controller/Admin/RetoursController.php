@@ -26,7 +26,7 @@ class RetoursController extends AppController
             ->orderBy(['MoodboardCommentaires.valide' => 'ASC', 'MoodboardCommentaires.created' => 'DESC']);
 
         $this->set('retours', $this->paginate($requete, ['limit' => 30]));
-        $this->set('title', 'Retours des membres');
+        $this->set('title', 'Retours sur les moodboards');
     }
 
     /**

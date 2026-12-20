@@ -4,7 +4,7 @@
  * @var iterable<\App\Model\Entity\MoodboardCommentaire> $retours
  */
 ?>
-<h1 class="mb-2 text-2xl">Retours des membres</h1>
+<h1 class="mb-2 text-2xl">Retours sur les moodboards</h1>
 <p class="mb-8 max-w-2xl text-sm text-gris">
     Ce qui est écrit sous les moodboards. Les participants publient directement ;
     les autres retours restent masqués tant que vous ne les affichez pas ou n'y

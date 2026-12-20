@@ -20,9 +20,10 @@ $sections = [
     ],
     'Partage' => [
         'Moodboards' => 'Moodboards',
-        'Retours' => 'Retours des membres',
+        'Retours' => 'Retours sur les moodboards',
         'CategoriesMoodboards' => 'Catégories de moodboards',
         'Galeries' => 'Galeries client',
+        'RetoursGaleries' => 'Retours sur les galeries',
         'Instagram' => 'Instagram',
     ],
     'Publications' => [

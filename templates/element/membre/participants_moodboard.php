@@ -7,11 +7,15 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Moodboard $moodboard
  * @var bool $peutAdministrer
+ * @var list<\App\Model\Entity\User> $modelesSeances
  */
 
 use App\Model\Entity\User;
 use App\Model\Enum\TypeMoodboard;
 
+// Déjà nommé à un autre titre : inutile de le citer deux fois.
+$cites = [$moodboard->user_id, $moodboard->destinataire_id, ...array_map(fn(User $m): int => $m->id, $moodboard->membres)];
+$modeles = array_filter($modelesSeances, fn(User $m): bool => !in_array($m->id, $cites, true));
 $nom = fn(User $compte): string => trim($compte->prenom . ' ' . $compte->nom) ?: 'Membre';
 ?>
 <section class="mt-16 border-t border-white/10 pt-10" aria-labelledby="titre-participants">
@@ -30,6 +34,9 @@ $nom = fn(User $compte): string => trim($compte->prenom . ' ' . $compte->nom) ?:
         <?php if ($moodboard->destinataire !== null && $moodboard->destinataire_id !== $moodboard->user_id) : ?>
             <li class="py-3"><?= h($nom($moodboard->destinataire)) ?> <span class="text-gris">— destinataire</span></li>
         <?php endif; ?>
+        <?php foreach ($modeles as $modele) : ?>
+            <li class="py-3"><?= h($nom($modele)) ?> <span class="text-gris">— modèle de la séance</span></li>
+        <?php endforeach; ?>
         <?php foreach ($moodboard->membres as $membre) : ?>
             <li class="flex items-center justify-between gap-4 py-3">
                 <?= h($nom($membre)) ?>

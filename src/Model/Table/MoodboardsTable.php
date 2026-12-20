@@ -14,6 +14,7 @@ use ArrayObject;
 use Cake\Database\Type\EnumType;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
+use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -46,6 +47,8 @@ use Cake\Validation\Validator;
  */
 class MoodboardsTable extends Table
 {
+    use LocatorAwareTrait;
+
     /**
      * Vidéos associées à un même moodboard.
      */
@@ -389,11 +392,36 @@ class MoodboardsTable extends Table
         $assignes = $this->getAssociation('Membres')->junction()->find()
             ->select(['moodboard_id'])
             ->where(['user_id' => $membre]);
+        $seances = $this->fetchTable('Shootings')->find()
+            ->select(['Shootings.moodboard_id'])
+            ->innerJoinWith('Modeles')
+            ->where(['Shootings.moodboard_id IS NOT' => null, 'Modeles.user_id' => $membre]);
 
         return $query->where(['OR' => [
             $this->aliasField('user_id') => $membre,
             $this->aliasField('destinataire_id') => $membre,
-            $this->aliasField('id') . ' IN' => $assignes,
+            [$this->aliasField('id') . ' IN' => $assignes],
+            [$this->aliasField('id') . ' IN' => $seances],
         ]]);
+    }
+
+    /**
+     * Comptes des modèles dont une séance s'appuie sur ce moodboard.
+     *
+     * @param int $moodboardId Identifiant du moodboard.
+     * @return list<\App\Model\Entity\User>
+     */
+    public function modelesDesSeances(int $moodboardId): array
+    {
+        $comptes = $this->fetchTable('Shootings')->find()
+            ->select(['Modeles.user_id'])
+            ->innerJoinWith('Modeles')
+            ->where(['Shootings.moodboard_id' => $moodboardId, 'Modeles.user_id IS NOT' => null]);
+
+        return $this->fetchTable('Users')->find('actifs')
+            ->where(['Users.id IN' => $comptes])
+            ->orderBy(['Users.prenom' => 'ASC', 'Users.nom' => 'ASC'])
+            ->all()
+            ->toList();
     }
 }
