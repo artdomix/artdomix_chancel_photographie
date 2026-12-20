@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use ArrayObject;
+use Cake\Event\EventInterface;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -28,6 +30,12 @@ use Cake\Validation\Validator;
  */
 class LivresTable extends Table
 {
+    /**
+     * Adresse d'intégration d'un document Yumpu, seule forme que leur lecteur
+     * accepte d'afficher dans une autre page.
+     */
+    protected const LECTEUR_YUMPU = '#https?://(?:www\.)?yumpu\.com/([a-z]{2})/embed/view/([A-Za-z0-9]+)#';
+
     /**
      * Initialize method
      *
@@ -88,6 +96,14 @@ class LivresTable extends Table
             ->allowEmptyString('lien_achat');
 
         $validator
+            ->scalar('lien_lecteur')
+            ->allowEmptyString('lien_lecteur')
+            ->add('lien_lecteur', 'yumpu', [
+                'rule' => fn($valeur): bool => preg_match(self::LECTEUR_YUMPU, (string)$valeur) === 1,
+                'message' => __('Collez le lien ou le code d\'intégration de Yumpu (il contient « /embed/view/ »).'),
+            ]);
+
+        $validator
             ->date('date_parution')
             ->allowEmptyDate('date_parution');
 
@@ -96,6 +112,25 @@ class LivresTable extends Table
             ->notEmptyString('actif');
 
         return $validator;
+    }
+
+    /**
+     * Le bouton « Intégrer » de Yumpu donne un bloc `<iframe>` entier : seule
+     * l'adresse en est gardée, recomposée, jamais le code collé.
+     *
+     * @param \Cake\Event\EventInterface $event Événement.
+     * @param \ArrayObject<string, mixed> $data Données du formulaire.
+     * @param \ArrayObject<string, mixed> $options Options.
+     * @return void
+     */
+    public function beforeMarshal(EventInterface $event, ArrayObject $data, ArrayObject $options): void
+    {
+        if (
+            is_string($data['lien_lecteur'] ?? null)
+            && preg_match(self::LECTEUR_YUMPU, $data['lien_lecteur'], $morceaux) === 1
+        ) {
+            $data['lien_lecteur'] = sprintf('https://www.yumpu.com/%s/embed/view/%s', $morceaux[1], $morceaux[2]);
+        }
     }
 
     /**

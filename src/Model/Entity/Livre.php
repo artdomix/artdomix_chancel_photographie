@@ -15,6 +15,7 @@ use Cake\ORM\Entity;
  * @property int|null $photo_id
  * @property string|null $prix
  * @property string|null $lien_achat
+ * @property string|null $lien_lecteur
  * @property \Cake\I18n\Date|null $date_parution
  * @property bool $actif
  * @property \Cake\I18n\DateTime $created
@@ -40,6 +41,7 @@ class Livre extends Entity
         'photo_id' => true,
         'prix' => true,
         'lien_achat' => true,
+        'lien_lecteur' => true,
         'date_parution' => true,
         'actif' => true,
         'created' => true,

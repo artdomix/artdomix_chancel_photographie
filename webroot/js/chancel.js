@@ -997,7 +997,7 @@
 
         fermer.type = 'button';
         fermer.className = 'fenetre-video-fermer';
-        fermer.setAttribute('aria-label', 'Fermer la vidéo');
+        fermer.setAttribute('aria-label', 'Fermer le lecteur');
         fermer.innerHTML = '<span aria-hidden="true">✕</span>';
         fermer.addEventListener('click', function () {
             fenetre.close();
@@ -1021,9 +1021,11 @@
     }
 
     function ouvrirVideo(source, titre) {
-        // Seules trois origines sont lues : les lecteurs de YouTube et de Vimeo,
-        // et les vidéos hébergées par le site, dans son dossier de médias.
-        var plateforme = /^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com)\//.test(source || '');
+        // Seules ces origines sont lues : les lecteurs de YouTube et de Vimeo,
+        // celui de Yumpu pour feuilleter un livre, et les vidéos hébergées par
+        // le site, dans son dossier de médias.
+        var plateforme = /^https:\/\/(www\.youtube-nocookie\.com\/|player\.vimeo\.com\/|www\.yumpu\.com\/[a-z]{2}\/embed\/)/
+            .test(source || '');
         var fichier = /^(\/[\w.-]+)*\/media\/videos\/[\w.-]+\.(mp4|webm)$/.test(source || '');
 
         if (!plateforme && !fichier) {

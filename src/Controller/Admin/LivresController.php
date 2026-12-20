@@ -51,6 +51,13 @@ class LivresController extends CrudController
             ],
             'prix' => ['type' => 'number', 'step' => '0.01', 'min' => 0, 'label' => 'Prix en euros'],
             'lien_achat' => ['label' => "Lien d'achat", 'aide' => 'URL complète, boutique externe.'],
+            'lien_lecteur' => [
+                'type' => 'text',
+                // Sans limite de saisie : un code d'intégration entier peut y être collé.
+                'maxlength' => false,
+                'label' => 'Lecteur Yumpu',
+                'aide' => 'Lien ou code d\'intégration Yumpu. Ajoute un bouton « Feuilleter » à la page du livre.',
+            ],
             'actif' => ['label' => 'En ligne'],
         ];
     }

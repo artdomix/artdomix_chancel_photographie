@@ -39,6 +39,16 @@
                 <p class="text-3xl font-semibold tracking-[-0.03em]"><?= h(number_format((float)$livre->prix, 2, ',', ' ')) ?> €</p>
             <?php endif; ?>
 
+            <?php if ($livre->lien_lecteur) : ?>
+                <?php // Rien n'est demandé à Yumpu avant le clic. Sans JavaScript, le lien ouvre le lecteur à part. ?>
+                <a class="bouton-contour" href="<?= h($livre->lien_lecteur) ?>" target="_blank" rel="noopener nofollow"
+                   data-video-popup
+                   data-video-src="<?= h($livre->lien_lecteur) ?>"
+                   data-video-titre="<?= h($livre->titre) ?>">
+                    Feuilleter le livre
+                </a>
+            <?php endif; ?>
+
             <?php if ($livre->lien_achat) : ?>
                 <?php // `noopener` obligatoire avec `target="_blank"` : sans lui, la page ouverte garde la main sur celle-ci. ?>
                 <a class="bouton" href="<?= h($livre->lien_achat) ?>" target="_blank" rel="noopener nofollow">

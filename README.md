@@ -328,6 +328,10 @@ Les **séances** (Administration → Shootings) et leurs **modèles** cochés «
 ligne » apparaissent sur `/seances`. Un modèle retiré n'y est plus nommé. Une
 séance peut être reliée à plusieurs albums ; seuls les albums publics sont montrés.
 
+Un **livre** (Administration → Livres) peut se feuilleter : coller le lien ou le code
+d'intégration de Yumpu dans « Lecteur Yumpu » ajoute un bouton à sa page. Yumpu n'est
+contacté qu'au clic.
+
 ### Vidéo de l'accueil
 
 L'accueil présente une vidéo dans un bloc « Blog vidéo » : une grande
