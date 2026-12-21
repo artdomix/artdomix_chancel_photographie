@@ -44,6 +44,7 @@ $sections = [
         'Modeles' => 'Modèles',
         'Shootings' => 'Shootings',
         'Diffusions' => 'Accords de diffusion',
+        'Retraits' => 'Demandes de retrait',
     ],
     'Administration' => [
         'Messages' => 'Messages',

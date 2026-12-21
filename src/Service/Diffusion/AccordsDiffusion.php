@@ -120,6 +120,75 @@ class AccordsDiffusion
     }
 
     /**
+     * Photos des séances d'un modèle, quelle que soit la séance.
+     *
+     * @param int $modeleId Identifiant du modèle.
+     * @return list<int>
+     */
+    public function photosDuModele(int $modeleId): array
+    {
+        return array_values(array_unique(array_column($this->liens(['s.modele_id' => $modeleId]), 'photo_id')));
+    }
+
+    /**
+     * Range les photos à trancher par album public de la séance, dans l'ordre
+     * de l'album ; celles qui n'en ont pas forment un dernier groupe.
+     *
+     * Une photo présente dans deux albums n'apparaît que dans le premier : ses
+     * boutons se remplacent sur place, ils doivent être uniques dans la page.
+     *
+     * @param \App\Model\Entity\Shooting $seance Séance.
+     * @param list<\App\Model\Entity\Photo> $photos Photos à trancher.
+     * @return list<array{album: \App\Model\Entity\Album|null, photos: list<\App\Model\Entity\Photo>}>
+     */
+    public function parAlbum(Shooting $seance, array $photos): array
+    {
+        if ($photos === []) {
+            return [];
+        }
+
+        $parId = [];
+
+        foreach ($photos as $photo) {
+            $parId[$photo->id] = $photo;
+        }
+
+        $albums = $this->fetchTable('Albums')->find('publics')
+            ->innerJoinWith('Shootings', fn(SelectQuery $q) => $q->where(['Shootings.id' => $seance->id]))
+            ->orderBy(['Albums.lft' => 'ASC'])
+            ->all();
+        $groupes = [];
+
+        foreach ($albums as $album) {
+            $ids = $this->fetchTable('AlbumsPhotos')->find()
+                ->select(['photo_id'])
+                ->where(['album_id' => $album->id, 'photo_id IN' => array_keys($parId)])
+                ->orderBy(['ordre' => 'ASC', 'photo_id' => 'ASC'])
+                ->all()
+                ->extract('photo_id')
+                ->toList();
+            $dansLAlbum = [];
+
+            foreach ($ids as $id) {
+                if (isset($parId[$id])) {
+                    $dansLAlbum[] = $parId[$id];
+                    unset($parId[$id]);
+                }
+            }
+
+            if ($dansLAlbum !== []) {
+                $groupes[] = ['album' => $album, 'photos' => $dansLAlbum];
+            }
+        }
+
+        if ($parId !== []) {
+            $groupes[] = ['album' => null, 'photos' => array_values($parId)];
+        }
+
+        return $groupes;
+    }
+
+    /**
      * Choix déjà faits par un modèle.
      *
      * @param int $modeleId Identifiant du modèle.

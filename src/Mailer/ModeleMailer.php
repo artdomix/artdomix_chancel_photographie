@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Mailer;
 
 use App\Model\Entity\Candidature;
+use App\Model\Entity\DemandeRetrait;
 use App\Model\Entity\Modele;
 use App\Model\Entity\Shooting;
 use Cake\Mailer\Mailer;
@@ -95,5 +96,23 @@ class ModeleMailer extends Mailer
             ->setViewVars(compact('seance', 'sujet', 'message', 'lien'))
             ->viewBuilder()
             ->setTemplate('suivi_seance');
+    }
+
+    /**
+     * Prévient le photographe qu'un modèle demande le retrait d'une photo.
+     *
+     * @param \App\Model\Entity\DemandeRetrait $demande Demande, avec son modèle.
+     * @param string $destinataire Adresse du photographe.
+     * @param string $lien Adresse des demandes dans l'administration.
+     * @return void
+     */
+    public function demandeRetrait(DemandeRetrait $demande, string $destinataire, string $lien): void
+    {
+        $this->setTo($destinataire)
+            ->setSubject(__('Demande de retrait : {0}', $demande->modele->nom))
+            ->setEmailFormat('both')
+            ->setViewVars(compact('demande', 'lien'))
+            ->viewBuilder()
+            ->setTemplate('demande_retrait');
     }
 }

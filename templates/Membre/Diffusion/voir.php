@@ -7,6 +7,7 @@
  * @var \App\Model\Entity\Autorisation|null $autorisation Dernière signature.
  * @var \App\Model\Entity\Autorisation $saisie Formulaire en cours.
  * @var list<\App\Model\Entity\Photo> $photos
+ * @var list<array{album: \App\Model\Entity\Album|null, photos: list<\App\Model\Entity\Photo>}> $groupes Les mêmes, par album.
  * @var array<int, \App\Model\Enum\AccordPhoto> $choix
  * @var string $clauses
  * @var string $empreinte
@@ -133,17 +134,48 @@ $coches = $this->getRequest()->is('post')
             <?= $this->Form->end() ?>
         <?php endif; ?>
 
-        <ul class="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4" data-galerie>
-            <?php foreach ($photos as $photo) : ?>
-                <li>
-                    <?= $this->Photo->vignette($photo, ['sizes' => '(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw']) ?>
-                    <?= $this->element('membre/choix_photo', [
-                        'seance' => $seance,
-                        'photo' => $photo,
-                        'accord' => $choix[$photo->id] ?? null,
-                    ]) ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+        <?php foreach ($groupes as ['album' => $album, 'photos' => $dansLeGroupe]) : ?>
+            <?php
+            $ancre = $album !== null ? 'album-' . $album->id : 'autres-photos';
+            $sansReponse = array_values(array_filter($dansLeGroupe, fn($photo): bool => !isset($choix[$photo->id])));
+            ?>
+            <section id="<?= h($ancre) ?>" class="mt-12 scroll-mt-8" aria-labelledby="titre-<?= h($ancre) ?>">
+                <div class="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-3">
+                    <div>
+                        <h3 id="titre-<?= h($ancre) ?>" class="text-lg">
+                            <?= h($album !== null ? 'Album « ' . $album->nom . ' »' : ($groupes[0]['album'] === null ? 'Vos photos' : 'Autres photos')) ?>
+                        </h3>
+                        <p class="mt-1 text-sm text-gris">
+                            <?= h(sprintf('%d photo(s), %d sans réponse', count($dansLeGroupe), count($sansReponse))) ?>
+                            <?php if ($album !== null) : ?>
+                                · <a class="lien-souligne" href="<?= $this->Url->build('/portfolio/' . $album->slug) ?>">voir l'album sur le site</a>
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                    <?php if ($sansReponse !== [] && count($groupes) > 1) : ?>
+                        <?= $this->Form->create(null, ['url' => ['action' => 'toutAccepter', $seance->id]]) ?>
+                            <?= $this->Form->hidden('photos', ['value' => implode(',', array_map(fn($photo): int => $photo->id, $sansReponse))]) ?>
+                            <?= $this->Form->hidden('ancre', ['value' => $ancre]) ?>
+                            <?= $this->Form->button($album !== null ? 'Accepter celles de cet album' : 'Accepter celles-ci', [
+                                'class' => 'text-sm text-gris underline underline-offset-4 hover:text-corail',
+                            ]) ?>
+                        <?= $this->Form->end() ?>
+                    <?php endif; ?>
+                </div>
+
+                <ul class="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4" data-galerie>
+                    <?php foreach ($dansLeGroupe as $photo) : ?>
+                        <li>
+                            <?= $this->Photo->vignette($photo, ['sizes' => '(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw']) ?>
+                            <?= $this->element('membre/choix_photo', [
+                                'seance' => $seance,
+                                'photo' => $photo,
+                                'accord' => $choix[$photo->id] ?? null,
+                            ]) ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endforeach; ?>
     <?php endif; ?>
 </section>

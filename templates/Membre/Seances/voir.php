@@ -76,6 +76,12 @@ $bouton = 'inline-block border border-corail px-5 py-3 font-display text-sm uppe
             // Le nom n'est utile que pour choisir entre plusieurs albums.
             h(count($seance->albums) > 1 ? 'Photos : ' . $album->nom : 'Voir les photos')
         ?></a>
+        <?php if ($peutDecider) : ?>
+            <a class="self-center text-sm text-gris underline underline-offset-4 hover:text-corail"
+               href="<?= $this->Url->build(['controller' => 'Diffusion', 'action' => 'voir', $seance->id, '#' => 'album-' . $album->id]) ?>"><?=
+                h(count($seance->albums) > 1 ? 'Accepter ou refuser celles de « ' . $album->nom . ' »' : 'Accepter ou refuser chaque photo')
+            ?></a>
+        <?php endif; ?>
     <?php endforeach; ?>
     <?php if ($enLigne) : ?>
         <a class="<?= $bouton ?>" href="<?= $this->Url->build('/seances/' . $seance->slug) ?>">Page sur le site</a>

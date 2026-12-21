@@ -332,6 +332,13 @@ publications passent en échec avec le message d'Instagram.
    refuse chaque photo. Un refus bloque l'envoi sur Instagram ; sur le site, il
    est signalé (tableau de bord, album, photo) et se règle dans « Accords de
    diffusion ». Une absence de réponse avertit sans bloquer.
+   Les photos y sont rangées par album, chacun avec son « Accepter celles de
+   cet album ».
+5. **Où sont mes photos ?** : depuis son espace, le modèle voit les albums,
+   les articles et les publications Instagram où il paraît, et demande le
+   retrait d'une photo d'un endroit précis. Les demandes se traitent dans
+   Administration → « Demandes de retrait » ; pour un album, la photo s'y
+   retire d'un clic, et le modèle est prévenu de la suite.
 
 Les rappels — séance à sept jours puis la veille, galerie qui ferme sous sept
 jours — partent d'une tâche cron quotidienne :

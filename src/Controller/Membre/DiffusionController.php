@@ -181,8 +181,12 @@ class DiffusionController extends AppController
         }
 
         $this->Flash->success(__('{0} photo(s) acceptée(s).', $nombre));
+        $ancre = $this->request->getData('ancre');
 
-        return $this->redirect(['action' => 'voir', $seance->id]);
+        // Revenir à l'album traité plutôt qu'en haut d'une longue page.
+        return $this->redirect(['action' => 'voir', $seance->id] + (
+            is_string($ancre) && preg_match('/^[a-z0-9-]{1,40}$/', $ancre) ? ['#' => $ancre] : []
+        ));
     }
 
     /**
@@ -197,7 +201,9 @@ class DiffusionController extends AppController
 
         $this->set(compact('seance', 'saisie'));
         $this->set('autorisation', $this->autorisations()->courante((int)$seance->id, (int)$seance->modele_id));
-        $this->set('photos', $accords->photosATrancher($seance)->all()->toList());
+        $photos = $accords->photosATrancher($seance)->all()->toList();
+        $this->set('photos', $photos);
+        $this->set('groupes', $accords->parAlbum($seance, $photos));
         $this->set('choix', $accords->choix((int)$seance->modele_id));
         $this->set('clauses', $texte->clauses());
         $this->set('empreinte', $texte->empreinte());
