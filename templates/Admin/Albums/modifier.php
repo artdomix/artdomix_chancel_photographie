@@ -116,9 +116,21 @@ $champ = 'w-full border border-white/20 bg-noir-clair px-3 py-2 focus:border-cor
             ]) ?>
         </div>
         <p class="-mt-2 text-xs text-gris">
-            Colonnes, survol et apparition s'appliquent aux quatre grilles ; les
-            trois autres mises en page ont leur propre animation. Sur mobile, les
-            grilles gardent deux colonnes.
+            Colonnes, survol et apparition s'appliquent aux grilles ; la liste, le
+            carrousel et les trois scènes ont leur propre mise en page. Sur mobile,
+            les grilles gardent deux colonnes.
+        </p>
+
+        <?= $this->Form->control('filtres', [
+            'type' => 'checkbox',
+            'label' => [
+                'text' => 'Filtres au-dessus de la grille : par série (albums enfants) et par tag',
+                'class' => 'flex items-center gap-3 text-sm',
+            ],
+        ]) ?>
+        <p class="-mt-2 text-xs text-gris">
+            Un album qui a des séries montre alors, sous elles, la grille de toutes leurs
+            photos, à trier d'un clic sans recharger la page. Sans effet sur les scènes.
         </p>
     </div>
     <?= $this->Form->button('Enregistrer', ['class' => 'bg-corail px-6 py-2 font-display text-sm uppercase tracking-titre text-noir hover:bg-corail-sombre']) ?>

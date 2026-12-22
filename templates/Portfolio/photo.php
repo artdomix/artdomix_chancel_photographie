@@ -32,15 +32,6 @@ foreach ($ancetres as $ancetre) {
 
 $titre = (string)($photo->titre ?? '');
 $adresse = $this->Url->build('/photo/' . $photo->slug, ['fullBase' => true]);
-$partages = [
-    'Pinterest' => 'https://www.pinterest.com/pin/create/button/?' . http_build_query([
-        'url' => $adresse,
-        'media' => $this->Url->build($this->Photo->url($photo, 'large', 'jpeg'), ['fullBase' => true]),
-        'description' => $titre,
-    ]),
-    'Facebook' => 'https://www.facebook.com/sharer/sharer.php?' . http_build_query(['u' => $adresse]),
-    'E-mail' => 'mailto:?' . http_build_query(['subject' => $titre ?: 'Une photo de Chancel', 'body' => $adresse], '', '&', PHP_QUERY_RFC3986),
-];
 ?>
 <?= $this->Seo->partage([
     'titre' => ($photo->titre ?? 'Photo') . ' — Chancel Photographie',
@@ -132,20 +123,11 @@ $partages = [
             </div>
 
             <div class="mt-10 border-t border-trait pt-6">
-                <p class="surtitre mb-4">Partager</p>
-                <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
-                    <li>
-                        <button type="button" class="lien-menu" data-copier="<?= h($adresse) ?>">
-                            <span data-copier-etat>Copier le lien</span>
-                        </button>
-                    </li>
-                    <?php foreach ($partages as $reseau => $url) : ?>
-                        <li>
-                            <a class="lien-menu" href="<?= h($url) ?>"
-                               <?= $reseau === 'E-mail' ? '' : 'target="_blank" rel="noopener nofollow"' ?>><?= h($reseau) ?></a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
+                <?= $this->element('barre_partage', [
+                    'adresse' => $adresse,
+                    'titre' => $titre ?: 'Une photo de Chancel',
+                    'image' => $this->Url->build($this->Photo->url($photo, 'large', 'jpeg'), ['fullBase' => true]),
+                ]) ?>
             </div>
         </aside>
     </div>

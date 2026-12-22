@@ -8,6 +8,7 @@ use App\Model\Entity\Photo;
 use App\Model\Table\AlbumsTable;
 use App\Model\Table\PhotosTable;
 use App\Service\Image\PhotosSimilaires;
+use App\Service\Portfolio\FiltresAlbum;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\ORM\Query\SelectQuery;
@@ -111,15 +112,23 @@ class PortfolioController extends AppController
         // seul tenant : son défilement est piloté par l'animation, il n'y a
         // pas de bas de grille où charger la page suivante.
         $scene = $album->presentation->estScene();
-        $photos = $scene
-            ? $this->photosDeLAlbum($album->id)->all()->toList()
-            : $this->paginate($this->photosDeLAlbum($album->id), ['limit' => self::PAR_PAGE]);
+        $paginee = $album->presentation->estPaginee();
+
+        // Les filtres trient une grille : une scène n'en a pas.
+        $filtres = $album->filtres && !$scene ? new FiltresAlbum($album) : null;
+        $options = $filtres?->options() ?? [];
+        $filtre = $filtres?->valide((string)$this->request->getQuery('filtre', '')) ?? '';
+        $requete = $filtres !== null ? $filtres->photos($filtre) : $this->photosDeLAlbum($album->id);
+
+        $photos = $paginee
+            ? $this->paginate($requete, ['limit' => self::PAR_PAGE])
+            : $requete->all()->toList();
 
         // Fil d'Ariane reconstitué depuis l'arbre plutôt que depuis l'URL : une
         // URL bricolée à la main ne peut pas fabriquer un faux chemin.
         $ancetres = $this->Albums->find('path', for: $album->id)->all();
 
-        $this->set(compact('album', 'sousAlbums', 'photos', 'ancetres'));
+        $this->set(compact('album', 'sousAlbums', 'photos', 'ancetres', 'options', 'filtre'));
         $this->set('title', $album->nom . ' — Portfolio — Chancel Photographie');
 
         // Requête htmx de pagination : on ne renvoie que la grille, avec les
@@ -128,14 +137,20 @@ class PortfolioController extends AppController
         // et le défilement infini s'arrêtait à la deuxième page.
         if ($this->request->is('htmx')) {
             $this->set([
-                'paginer' => !$scene,
+                'paginer' => $paginee,
+                'filtre' => $filtre,
                 'serie' => $album->slug,
                 'presentation' => $album->presentation->value,
                 'colonnes' => $album->colonnes,
                 'survol' => $album->survol->value,
                 'apparition' => $album->apparition->value,
             ]);
-            $this->render('/element/grille_photos');
+            // Un clic sur un filtre remplace la barre et la grille ensemble,
+            // pour que le bouton actif suive ; le défilement infini, lui, ne
+            // demande que la suite de la grille.
+            $this->render($this->request->getHeaderLine('HX-Target') === 'grille-filtrable'
+                ? '/element/grille_filtrable'
+                : '/element/grille_photos');
 
             return;
         }

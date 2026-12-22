@@ -513,6 +513,133 @@
         padding-top: 6.25rem;
     }
 
+    /*
+     * Huit dispositions d'en-tête (voir l'élément `entete_site`). Les styles à
+     * une rangée n'ont besoin que des utilitaires ; ceux-ci demandent plus.
+     */
+
+    /* Deux étages : logo au-dessus, rubriques en dessous, qui se replient au défilement. */
+    @media (min-width: 64rem) {
+        .entete--deux-etages {
+            height: 9rem;
+        }
+
+        .entete--deux-etages .entete-etage {
+            margin-top: 0.85rem;
+            transition: opacity 0.3s var(--ease-ohio);
+        }
+
+        .entete--deux-etages.est-defile .entete-etage {
+            display: none;
+        }
+
+        .site[data-style-entete='deux-etages']:not([data-entete='transparent']) .apres-entete {
+            padding-top: 9rem;
+        }
+    }
+
+    /*
+     * En-têtes latéraux, sur grand écran seulement : une colonne fixe à gauche
+     * qui ne se masque pas au défilement. Le contenu se décale d'autant, la
+     * hauteur de l'en-tête ne compte plus.
+     */
+    @media (min-width: 64rem) {
+        .entete--lateral,
+        .entete--bande-laterale {
+            right: auto;
+            bottom: 0;
+            height: auto;
+            background-color: var(--color-fond);
+            box-shadow: 1px 0 0 var(--color-trait);
+        }
+
+        .entete--lateral { width: 16rem; }
+        .entete--bande-laterale { width: 5.5rem; }
+
+        .entete--lateral.est-defile,
+        .entete--bande-laterale.est-defile {
+            height: auto;
+            backdrop-filter: none;
+        }
+
+        .entete--lateral.est-cache,
+        .entete--bande-laterale.est-cache {
+            transform: none;
+        }
+
+        /* Pas de texte blanc sur une page à grande image : la colonne a son fond. */
+        [data-entete='transparent'] .entete--lateral:not(.est-defile),
+        [data-entete='transparent'] .entete--bande-laterale:not(.est-defile) {
+            color: var(--color-encre);
+        }
+
+        .entete--lateral .entete-colonne,
+        .entete--bande-laterale .entete-colonne {
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding-block: 2.5rem;
+            padding-inline: 2rem;
+        }
+
+        .entete--lateral .entete-rubriques {
+            flex: 1;
+            margin-top: 4rem;
+        }
+
+        .entete--lateral .entete-rubriques ul {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.1rem;
+            font-size: 1.05rem;
+        }
+
+        .entete--lateral .entete-pied {
+            flex-wrap: wrap;
+            margin-left: -0.75rem;
+        }
+
+        /* Bande étroite : logo couché, bouton Menu seul au milieu, outils en bas. */
+        .entete--bande-laterale .entete-colonne {
+            align-items: center;
+            padding-inline: 0;
+        }
+
+        .entete--bande-laterale .entete-logo {
+            writing-mode: vertical-rl;
+            rotate: 180deg;
+        }
+
+        .entete--bande-laterale .entete-pied {
+            flex-direction: column-reverse;
+            gap: 0.5rem;
+        }
+
+        .entete--bande-laterale .entete-menu {
+            margin-left: 0;
+            padding-inline: 0.65rem;
+        }
+
+        .entete--bande-laterale .entete-menu-libelle {
+            display: none;
+        }
+
+        .site[data-style-entete='lateral'] .apres-entete,
+        .site[data-style-entete='lateral'] footer {
+            padding-left: 16rem;
+        }
+
+        .site[data-style-entete='bande-laterale'] .apres-entete,
+        .site[data-style-entete='bande-laterale'] footer {
+            padding-left: 5.5rem;
+        }
+
+        .site[data-style-entete='lateral'] .apres-entete,
+        .site[data-style-entete='bande-laterale'] .apres-entete {
+            padding-top: 0;
+        }
+    }
+
     /* Trait animé sous les liens du menu, comme chez Ohio. */
     .lien-menu {
         position: relative;
@@ -959,6 +1086,159 @@
     .galerie--justifiee[data-colonnes='3'] { --hauteur-rang: 20rem; }
     .galerie--justifiee[data-colonnes='4'] { --hauteur-rang: 15rem; }
     .galerie--justifiee[data-colonnes='5'] { --hauteur-rang: 12rem; }
+}
+
+/* Cartes légendées et titre au survol : cases recadrées, comme la grille. */
+.galerie--legendes .cadre {
+    aspect-ratio: 3 / 2;
+}
+
+.galerie--titre-survol .cadre {
+    aspect-ratio: 1;
+}
+
+.galerie--legendes .cadre img,
+.galerie--titre-survol .cadre img,
+.galerie--decalee .cadre img {
+    height: 100%;
+    object-fit: cover;
+}
+
+/* La légende sous la photo rend inutile celle qui apparaît dessus. */
+.galerie--legendes .cadre > span:last-child:not(:first-child) {
+    display: none;
+}
+
+/* Titre au survol : voile sombre sur toute la case, titre au centre. */
+.galerie--titre-survol .cadre > span:last-child:not(:first-child) {
+    top: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgb(0 0 0 / 0.5);
+    font-size: 1.25rem;
+    text-align: center;
+    letter-spacing: -0.02em;
+}
+
+/*
+ * Colonnes décalées : une colonne sur deux descend d'un cran. Les rangs
+ * visés suivent les paliers de colonnes de la grille (deux sur mobile, puis
+ * le nombre choisi), d'où une règle par palier.
+ */
+.galerie--decalee {
+    --decalage: 3rem;
+    padding-bottom: var(--decalage);
+}
+
+.galerie--decalee .cadre {
+    aspect-ratio: 4 / 5;
+}
+
+.galerie--decalee > :nth-child(2n) {
+    translate: 0 var(--decalage);
+}
+
+@media (min-width: 48rem) {
+    .galerie--decalee { --decalage: 5rem; }
+
+    .galerie--decalee:not([data-colonnes='2']) > :nth-child(2n) { translate: none; }
+    .galerie--decalee:not([data-colonnes='2']) > :nth-child(3n + 2) { translate: 0 var(--decalage); }
+}
+
+@media (min-width: 64rem) {
+    .galerie--decalee[data-colonnes='5'] > :nth-child(n) { translate: none; }
+    .galerie--decalee[data-colonnes='5'] > :nth-child(4n + 2),
+    .galerie--decalee[data-colonnes='5'] > :nth-child(4n + 4) { translate: 0 var(--decalage); }
+}
+
+@media (min-width: 80rem) {
+    .galerie--decalee[data-colonnes='4'] > :nth-child(n),
+    .galerie--decalee[data-colonnes='5'] > :nth-child(n) { translate: none; }
+    .galerie--decalee[data-colonnes='4'] > :nth-child(4n + 2),
+    .galerie--decalee[data-colonnes='4'] > :nth-child(4n + 4),
+    .galerie--decalee[data-colonnes='5'] > :nth-child(5n + 2),
+    .galerie--decalee[data-colonnes='5'] > :nth-child(5n + 4) { translate: 0 var(--decalage); }
+}
+
+/*
+ * Liste, photo au survol. Sur mobile, chaque ligne montre une petite vignette
+ * à gauche du titre. Sur grand écran, la vignette devient l'aperçu qui suit la
+ * souris (positionné par chancel.js) et n'apparaît qu'au survol.
+ */
+.liste-survol-ligne {
+    display: flex;
+    align-items: center;
+    min-height: 6rem;
+}
+
+.liste-survol-ligne > [data-lightbox] {
+    width: 6rem;
+    flex-shrink: 0;
+}
+
+.liste-survol-ligne > [data-lightbox] .cadre {
+    aspect-ratio: 1;
+}
+
+.liste-survol-ligne > [data-lightbox] img {
+    height: 100%;
+    object-fit: cover;
+}
+
+.liste-survol-texte {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1.25rem 0 1.25rem 1.25rem;
+}
+
+.liste-survol-titre {
+    font-size: clamp(1.5rem, 4vw, 3.25rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    transition: color 0.4s var(--ease-ohio), translate 0.4s var(--ease-ohio);
+}
+
+.liste-survol-ligne:hover .liste-survol-titre,
+.liste-survol-ligne:focus-within .liste-survol-titre {
+    color: var(--color-accent-fort);
+    translate: 0.75rem 0;
+}
+
+@media (hover: hover) and (min-width: 48rem) {
+    /* La ligne entière ouvre la visionneuse ; l'aperçu flotte au-dessus. */
+    .liste-survol-ligne > [data-lightbox] {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: auto;
+    }
+
+    .liste-survol-ligne > [data-lightbox] > .cadre {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 20rem;
+        aspect-ratio: 4 / 5;
+        opacity: 0;
+        pointer-events: none;
+        translate: var(--apercu-x, 60vw) var(--apercu-y, 20vh);
+        scale: 0.92;
+        transition: opacity 0.35s var(--ease-ohio), scale 0.35s var(--ease-ohio);
+        z-index: 20;
+    }
+
+    .liste-survol-ligne:hover > [data-lightbox] > .cadre,
+    .liste-survol-ligne > [data-lightbox]:focus-visible > .cadre {
+        opacity: 1;
+        scale: 1;
+    }
+
+    .liste-survol-ligne .cadre > span:last-child:not(:first-child) {
+        display: none;
+    }
 }
 
 /*

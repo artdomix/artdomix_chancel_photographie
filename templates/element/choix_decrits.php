@@ -12,6 +12,7 @@
  * @var string $legende Intitulé du groupe.
  * @var array<\BackedEnum> $cas Options : des enums qui exposent `label()` et `description()`.
  * @var string|null $aide Phrase affichée sous l'intitulé.
+ * @var string|null $valeur Option cochée, pour un formulaire sans entité.
  */
 
 $options = [];
@@ -38,6 +39,7 @@ foreach ($cas as $option) {
         <?= $this->Form->radio($champ, $options, [
             'escape' => false,
             'hiddenField' => false,
+        ] + (isset($valeur) ? ['value' => $valeur] : []) + [
             'label' => [
                 'class' => 'flex cursor-pointer gap-3 border border-white/20 p-3 '
                     . 'hover:border-white/40 has-[:checked]:border-corail',

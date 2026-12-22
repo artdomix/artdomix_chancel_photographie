@@ -3,6 +3,9 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Article $article
  * @var \App\Model\Entity\Commentaire $commentaire
+ * @var \App\Model\Entity\Article|null $precedent Plus ancien.
+ * @var \App\Model\Entity\Article|null $suivant Plus récent.
+ * @var list<\App\Model\Entity\Article> $aLireAussi
  */
 ?>
 <?= $this->Seo->partage([
@@ -51,8 +54,69 @@
         <div class="prose-chancel">
             <?= $article->contenu ?>
         </div>
+
+        <div class="mt-16 border-t border-trait pt-8">
+            <?= $this->element('barre_partage', [
+                'adresse' => $this->Url->build('/blog/' . $article->slug, ['fullBase' => true]),
+                'titre' => $article->titre,
+                'image' => $article->photo !== null
+                    ? $this->Url->build($this->Photo->url($article->photo, 'large', 'jpeg'), ['fullBase' => true])
+                    : null,
+            ]) ?>
+        </div>
     </div>
 </article>
+
+<?php if ($precedent !== null || $suivant !== null) : ?>
+    <?php // Plus ancien à gauche, plus récent à droite : l'ordre d'une lecture chronologique. ?>
+    <nav aria-label="Autres articles" class="conteneur mb-20 md:mb-28">
+        <div class="grid border-y border-trait md:grid-cols-2">
+            <?php
+            $cotes = [
+                ['article' => $precedent, 'rel' => 'prev', 'intitule' => '← Article précédent', 'classe' => 'md:pr-10'],
+                [
+                    'article' => $suivant,
+                    'rel' => 'next',
+                    'intitule' => 'Article suivant →',
+                    'classe' => 'justify-end text-right md:border-l md:pl-10' . ($precedent !== null ? ' max-md:border-t' : ''),
+                ],
+            ];
+            ?>
+            <?php foreach ($cotes as $cote) : ?>
+                <?php if ($cote['article'] === null) : ?>
+                    <span class="hidden md:block"></span>
+                    <?php continue; ?>
+                <?php endif; ?>
+                <a class="group flex items-center gap-6 border-trait py-8 <?= $cote['classe'] ?>" rel="<?= $cote['rel'] ?>"
+                   href="<?= $this->Url->build('/blog/' . $cote['article']->slug) ?>">
+                    <?php if ($cote['article']->photo !== null) : ?>
+                        <span class="cadre hidden h-24 w-32 shrink-0 sm:block <?= $cote['rel'] === 'next' ? 'order-2' : '' ?>">
+                            <img src="<?= h($this->Photo->url($cote['article']->photo, 'thumb', 'jpeg')) ?>" alt=""
+                                 width="160" height="120" loading="lazy" class="h-full w-full object-cover">
+                        </span>
+                    <?php endif; ?>
+                    <span>
+                        <span class="block text-sm text-encre-douce"><?= h($cote['intitule']) ?></span>
+                        <span class="mt-1 block text-xl font-semibold tracking-[-0.03em] transition-colors group-hover:text-accent-fort md:text-2xl">
+                            <?= h($cote['article']->titre) ?>
+                        </span>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </nav>
+<?php endif; ?>
+
+<?php if ($aLireAussi !== []) : ?>
+    <section class="conteneur mb-20 md:mb-28" aria-labelledby="titre-a-lire">
+        <h2 id="titre-a-lire" class="titre-section mb-10 md:mb-14" data-anim="mots">À lire aussi</h2>
+        <div class="grid gap-12 md:grid-cols-3 md:gap-8" data-anim="grille">
+            <?php foreach ($aLireAussi as $autre) : ?>
+                <?= $this->element('carte_article', ['article' => $autre]) ?>
+            <?php endforeach; ?>
+        </div>
+    </section>
+<?php endif; ?>
 
 <section class="conteneur max-w-[48rem] border-t border-trait pt-16">
     <h2 class="mb-10 text-3xl tracking-[-0.035em]">

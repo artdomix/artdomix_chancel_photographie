@@ -13,6 +13,8 @@
  * @var iterable $ancetres
  * @var \App\Model\Entity\Album|null $seriePrecedente
  * @var \App\Model\Entity\Album|null $serieSuivante
+ * @var list<array{cle: string, libelle: string, nombre: int, famille: string}> $options Filtres de la grille.
+ * @var string $filtre Filtre actif.
  */
 
 use App\Model\Enum\EnteteAlbum;
@@ -196,10 +198,17 @@ if ($presentation->estScene()) {
     <?php endif; ?>
 <?php else : ?>
     <?php // Sans propos, un peu d'air entre l'ouverture et la première rangée. ?>
-    <section class="conteneur <?= $aPropos || $aSousAlbums || $entete === EnteteAlbum::Partage ? '' : 'pt-16' ?>">
-        <?= $this->element('grille_photos', [
+    <section class="conteneur <?= $aPropos || $aSousAlbums || $entete === EnteteAlbum::Partage ? '' : 'pt-16' ?>"
+             <?= $album->filtres && $aSousAlbums ? 'aria-labelledby="titre-toutes"' : '' ?>>
+        <?php if ($album->filtres && $aSousAlbums) : ?>
+            <?php // Sous les séries, la grille les réunit toutes : elle se présente comme telle. ?>
+            <h2 id="titre-toutes" class="titre-section mb-10 md:mb-14" data-anim="mots">Toutes les photos</h2>
+        <?php endif; ?>
+        <?= $this->element($album->filtres ? 'grille_filtrable' : 'grille_photos', [
+            'options' => $options,
+            'filtre' => $filtre,
             'photos' => $photos,
-            'paginer' => true,
+            'paginer' => $presentation->estPaginee(),
             'serie' => $album->slug,
             'presentation' => $presentation->value,
             'colonnes' => $album->colonnes,

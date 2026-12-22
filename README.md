@@ -349,6 +349,31 @@ php /chemin/du/site/bin/cake.php rappels envoyer
 
 `--dry-run` les liste sans rien envoyer.
 
+## Apparence du site
+
+Administration → **Apparence du site** règle, sans toucher au code :
+
+- **l'en-tête** : huit dispositions reprises d'Ohio (classique, rubriques à
+  droite ou à gauche, logo au centre, deux étages, barre latérale, bande
+  latérale étroite, minimal). Sur mobile, toutes reviennent au logo et au
+  bouton « Menu » ;
+- **un bandeau d'annonce** : une pastille en bas de l'écran, avec un lien
+  facultatif et une date de fin après laquelle il disparaît seul. Le visiteur
+  peut le fermer ; il revient si le texte change ;
+- **la maintenance** : les visiteurs voient une page « bientôt de retour »
+  (code 503). Un administrateur connecté continue de voir le site, et
+  l'administration comme la connexion restent ouvertes.
+
+Les valeurs sont rangées dans les réglages (`site.entete`, `bandeau.*`,
+`maintenance.*`).
+
+Côté albums, cinq grilles s'ajoutent aux mises en page des photos (cartes
+légendées, titre au survol, colonnes décalées, liste avec photo au survol,
+carrousel), et la case « Filtres » d'un album ajoute au-dessus de sa grille
+des boutons par série et par tag, qui trient sans recharger la page. Sur un
+album qui a des séries, elle ajoute sous elles la grille de toutes leurs
+photos.
+
 ## Réglages du site public
 
 Depuis Administration → **Réglages**, quelques clés pilotent le thème :

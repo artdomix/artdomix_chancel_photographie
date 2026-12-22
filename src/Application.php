@@ -20,6 +20,7 @@ use App\Command\ImporterInspirationCommand;
 use App\Command\ImporterPortfolioCommand;
 use App\Command\InstagramPublierCommand;
 use App\Middleware\HostHeaderMiddleware;
+use App\Middleware\MaintenanceMiddleware;
 use App\Middleware\SessionParLienMiddleware;
 use App\Service\Candidature\PhotosCandidature;
 use App\Service\Image\DerivativeGenerator;
@@ -132,6 +133,8 @@ class Application extends BaseApplication implements
             // oubli y exposait la page au lieu de la fermer.
             ->add(new SessionParLienMiddleware())
             ->add(new AuthenticationMiddleware($this))
+            // Après l'authentification : un administrateur connecté voit le site.
+            ->add(new MaintenanceMiddleware())
             ->add(new AuthorizationMiddleware($this));
 
         return $middlewareQueue;

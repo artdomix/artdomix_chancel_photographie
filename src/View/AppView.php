@@ -41,6 +41,7 @@ class AppView extends View
         $this->addHelper('Photo');
         $this->addHelper('Seo');
         $this->addHelper('Navigation');
+        $this->addHelper('Apparence');
         $this->addHelper('Captcha.Captcha');
     }
 

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Entity\Article;
 use App\Model\Table\ArticlesTable;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
@@ -86,6 +87,9 @@ class ArticlesController extends AppController
         $commentaire = $this->Articles->Commentaires->newEmptyEntity();
 
         $this->set(compact('article', 'commentaire'));
+        $this->set('precedent', $this->voisin($article, false));
+        $this->set('suivant', $this->voisin($article, true));
+        $this->set('aLireAussi', $this->aLireAussi($article));
         $this->set('title', $article->titre . ' — Chancel Photographie');
     }
 
@@ -119,6 +123,59 @@ class ArticlesController extends AppController
         }
 
         return $this->redirect(['action' => 'voir', $slug]);
+    }
+
+    /**
+     * Article publié juste avant ou juste après, dans l'ordre de parution.
+     *
+     * À date égale, l'identifiant départage : sans lui, deux articles du même
+     * instant se renverraient l'un à l'autre.
+     *
+     * @param \App\Model\Entity\Article $article Article affiché.
+     * @param bool $apres Vrai pour le suivant (plus récent), faux pour le précédent.
+     * @return \App\Model\Entity\Article|null
+     */
+    protected function voisin(Article $article, bool $apres): ?Article
+    {
+        $sens = $apres ? '>' : '<';
+
+        /** @var \App\Model\Entity\Article|null */
+        return $this->publies()
+            ->contain(['Photos'])
+            ->where(['OR' => [
+                ['Articles.publie_le ' . $sens => $article->publie_le],
+                ['Articles.publie_le' => $article->publie_le, 'Articles.id ' . $sens => $article->id],
+            ]])
+            ->orderBy(['Articles.publie_le' => $apres ? 'ASC' : 'DESC', 'Articles.id' => $apres ? 'ASC' : 'DESC'], true)
+            ->first();
+    }
+
+    /**
+     * Trois autres articles, les plus lus d'abord : le précédent et le suivant
+     * sont déjà proposés juste au-dessus.
+     *
+     * @param \App\Model\Entity\Article $article Article affiché.
+     * @return list<\App\Model\Entity\Article>
+     */
+    protected function aLireAussi(Article $article): array
+    {
+        $exclus = [$article->id];
+
+        foreach ([false, true] as $apres) {
+            $voisin = $this->voisin($article, $apres);
+
+            if ($voisin !== null) {
+                $exclus[] = $voisin->id;
+            }
+        }
+
+        return $this->publies()
+            ->contain(['Photos'])
+            ->where(['Articles.id NOT IN' => $exclus])
+            ->orderBy(['Articles.vues' => 'DESC', 'Articles.publie_le' => 'DESC'], true)
+            ->limit(3)
+            ->all()
+            ->toList();
     }
 
     /**

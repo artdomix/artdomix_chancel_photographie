@@ -9,7 +9,12 @@
  *    dans une case ;
  *  - `grille` : cases identiques en 4:5, recadrées ;
  *  - `metro` : cases carrées, une grande toutes les six ;
- *  - `justifiee` : rangées de même hauteur, largeurs tirées des proportions.
+ *  - `justifiee` : rangées de même hauteur, largeurs tirées des proportions ;
+ *  - `legendes` : cases en 3:2, titre et date sous la photo ;
+ *  - `titre-survol` : cases carrées, titre centré sur la photo assombrie ;
+ *  - `decalee` : grille dont une colonne sur deux descend d'un cran ;
+ *  - `liste-survol` : grands titres en liste, la photo suit la souris ;
+ *  - `carrousel` : une rangée qui glisse de côté, sans pagination.
  * Le recadrage des deux grilles régulières ne touche que la vignette : la
  * lightbox et la fiche montrent toujours la photo entière.
  *
@@ -68,7 +73,10 @@ $sizes = [
 ][$colonnes];
 
 $classesMiseEnPage = match ($presentation) {
-    'grille' => 'grid gap-3 md:gap-5 ' . $classesColonnes('grid-cols'),
+    'grille', 'titre-survol', 'decalee' => 'grid gap-3 md:gap-5 ' . $classesColonnes('grid-cols'),
+    'legendes' => 'grid gap-x-5 gap-y-10 md:gap-x-8 md:gap-y-14 ' . $classesColonnes('grid-cols'),
+    'liste-survol' => 'border-t border-trait',
+    'carrousel' => 'flex snap-x snap-mandatory gap-4 overflow-x-auto pb-6 md:gap-6',
     'metro' => 'grid grid-flow-dense gap-3 md:gap-5 ' . $classesColonnes('grid-cols'),
     'justifiee' => 'flex flex-wrap gap-3 md:gap-5',
     default => 'gap-3 *:mb-3 *:break-inside-avoid md:gap-5 md:*:mb-5 ' . $classesColonnes('columns'),
@@ -77,11 +85,53 @@ $classesMiseEnPage = match ($presentation) {
 <?php if (count($photos) === 0) : ?>
     <p class="rounded-[var(--radius-carte)] bg-fond-doux py-16 text-center text-encre-douce">Aucune photo pour l'instant.</p>
 <?php else : ?>
+    <?php if ($presentation === 'carrousel') : ?>
+        <?php // Défilement natif : les flèches, posées par le JS, ne font que l'aider. ?>
+        <div data-carrousel>
+    <?php endif; ?>
     <div data-anim="grille" data-galerie data-apparition="<?= h($apparition) ?>" data-colonnes="<?= $colonnes ?>"
+         <?= $presentation === 'carrousel' ? 'data-carrousel-piste tabindex="0" role="region" aria-label="Photos, à faire défiler de côté"' : '' ?>
+         <?= $presentation === 'liste-survol' ? 'data-liste-survol' : '' ?>
          class="galerie galerie--<?= h($presentation) ?> survol--<?= h($survol) ?> <?= $classesMiseEnPage ?>">
-        <?php $rang = 0; ?>
+        <?php
+        $rang = 0;
+        // La liste numérote ses lignes : une page chargée au défilement reprend
+        // là où la précédente s'arrêtait.
+        $numero = $paginer ? ($this->Paginator->current() - 1) * (int)$this->Paginator->param('perPage') : 0;
+        ?>
         <?php foreach ($photos as $photo) : ?>
-            <?php if ($presentation === 'justifiee') : ?>
+            <?php if ($presentation === 'legendes') : ?>
+                <?php $date = $photo->exif?->date_capture ?? $photo->created; ?>
+                <figure>
+                    <?= $this->Photo->vignette($photo, ['sizes' => $sizes, 'serie' => $serie]) ?>
+                    <figcaption class="mt-4">
+                        <span class="block text-lg font-medium tracking-[-0.02em]"><?= h($photo->titre ?: __('Sans titre')) ?></span>
+                        <?php if ($date !== null) : ?>
+                            <time class="mt-1 block text-sm text-encre-douce" datetime="<?= h($date->format('Y-m-d')) ?>"><?= h($date->format('d/m/Y')) ?></time>
+                        <?php endif; ?>
+                    </figcaption>
+                </figure>
+            <?php elseif ($presentation === 'liste-survol') : ?>
+                <?php
+                // La ligne ouvre la visionneuse comme une vignette ; l'image
+                // flottante n'est qu'un aperçu, posé à côté par le JS.
+                $numero++;
+                ?>
+                <div class="liste-survol-ligne group relative border-b border-trait" data-anim-item>
+                    <?= $this->Photo->vignette($photo, ['sizes' => '(min-width: 768px) 22rem, 6rem', 'serie' => $serie]) ?>
+                    <span class="liste-survol-texte pointer-events-none" aria-hidden="true">
+                        <span class="text-sm text-encre-douce"><?= sprintf('%02d', $numero) ?></span>
+                        <span class="liste-survol-titre"><?= h($photo->titre ?: __('Photo {0}', $numero)) ?></span>
+                    </span>
+                </div>
+            <?php elseif ($presentation === 'carrousel') : ?>
+                <div class="w-[70vw] shrink-0 snap-start sm:w-[22rem] lg:w-[26rem]">
+                    <?= $this->Photo->vignette($photo, [
+                        'sizes' => '(min-width: 1024px) 26rem, (min-width: 640px) 22rem, 70vw',
+                        'serie' => $serie,
+                    ]) ?>
+                </div>
+            <?php elseif ($presentation === 'justifiee') : ?>
                 <?php // `--ratio` règle la part de largeur prise dans la rangée, voir chancel-theme.css. ?>
                 <div class="galerie-case" style="--ratio: <?= sprintf('%.4F', $this->Photo->ratio($photo)) ?>">
                     <?= $this->Photo->vignette($photo, [
@@ -105,6 +155,13 @@ $classesMiseEnPage = match ($presentation) {
             <?php endif; ?>
         <?php endforeach; ?>
     </div>
+    <?php if ($presentation === 'carrousel') : ?>
+            <div class="mt-4 flex gap-3" data-carrousel-fleches hidden>
+                <button type="button" class="bouton-contour disabled:opacity-40" data-carrousel-pas="-1" aria-label="Photos précédentes">←</button>
+                <button type="button" class="bouton-contour disabled:opacity-40" data-carrousel-pas="1" aria-label="Photos suivantes">→</button>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <?php if ($paginer && $this->Paginator->hasNext()) : ?>
         <?php

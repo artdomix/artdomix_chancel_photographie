@@ -126,6 +126,44 @@ class ConfigTable extends Table
     }
 
     /**
+     * Valeurs de plusieurs réglages en une requête ; une clé absente vaut ''.
+     *
+     * @param list<string> $cles Clés voulues.
+     * @return array<string, string>
+     */
+    public function lire(array $cles): array
+    {
+        $valeurs = array_fill_keys($cles, '');
+
+        if ($cles === []) {
+            return $valeurs;
+        }
+
+        foreach ($this->find()->where(['cle IN' => $cles])->all() as $reglage) {
+            $valeurs[$reglage->cle] = (string)$reglage->valeur;
+        }
+
+        return $valeurs;
+    }
+
+    /**
+     * Crée ou met à jour un réglage.
+     *
+     * @param string $cle Clé.
+     * @param string $valeur Valeur.
+     * @param string $libelle Libellé, posé à la création seulement.
+     * @param \App\Model\Enum\TypeConfig $type Type, posé à la création seulement.
+     * @return void
+     */
+    public function ecrire(string $cle, string $valeur, string $libelle, TypeConfig $type = TypeConfig::Texte): void
+    {
+        $reglage = $this->find()->where(['cle' => $cle])->first()
+            ?? $this->newEntity(['cle' => $cle, 'libelle' => $libelle, 'type' => $type->value]);
+        $reglage->set('valeur', $valeur);
+        $this->saveOrFail($reglage);
+    }
+
+    /**
      * Returns a rules checker object that will be used for validating
      * application integrity.
      *

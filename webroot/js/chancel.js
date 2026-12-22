@@ -1108,10 +1108,83 @@
         });
     }
 
+    // ------------------------------------------------- liste, photo au survol
+
+    /**
+     * L'aperçu d'une liste « photo au survol » suit la souris. Il est posé par
+     * des variables CSS sur la liste : le CSS décide seul de l'afficher, et
+     * rien ne bouge sur un écran tactile, où il n'y a pas de survol.
+     */
+    function initListeSurvol(racine) {
+        chaque((racine || document).querySelectorAll('[data-liste-survol]:not([data-liste-survol-pret])'), function (liste) {
+            var enAttente = false;
+            var x = 0;
+            var y = 0;
+
+            liste.setAttribute('data-liste-survol-pret', '');
+
+            function poser() {
+                // L'aperçu (20rem de large, en 4:5) reste dans la fenêtre.
+                var largeur = 320;
+                var hauteur = 400;
+
+                liste.style.setProperty('--apercu-x', Math.min(x + 32, window.innerWidth - largeur - 16) + 'px');
+                liste.style.setProperty('--apercu-y', Math.max(16, Math.min(y - hauteur / 2, window.innerHeight - hauteur - 16)) + 'px');
+                enAttente = false;
+            }
+
+            liste.addEventListener('mousemove', function (event) {
+                x = event.clientX;
+                y = event.clientY;
+
+                if (!enAttente) {
+                    enAttente = true;
+                    window.requestAnimationFrame(poser);
+                }
+            });
+        });
+    }
+
+    // ---------------------------------------------------- bandeau d'annonce
+
+    /**
+     * Le bandeau fermé reste fermé tant que son texte ne change pas : sa clé,
+     * calculée côté serveur, est notée dans le navigateur.
+     */
+    function initBandeau() {
+        var bandeau = document.querySelector('[data-bandeau]');
+        var memoire = 'chancel-bandeau-ferme';
+
+        if (!bandeau) {
+            return;
+        }
+
+        try {
+            if (window.localStorage.getItem(memoire) === bandeau.dataset.bandeau) {
+                bandeau.remove();
+
+                return;
+            }
+        } catch (e) {
+            // Stockage refusé (navigation privée stricte) : le bandeau reste.
+        }
+
+        bandeau.querySelector('[data-bandeau-fermer]').addEventListener('click', function () {
+            try {
+                window.localStorage.setItem(memoire, bandeau.dataset.bandeau);
+            } catch (e) {
+                // Rien à retenir : il reviendra à la page suivante.
+            }
+
+            bandeau.remove();
+        });
+    }
+
     // ----------------------------------------------------------- démarrage
 
     function demarrer() {
         initTheme();
+        initBandeau();
         initEntete();
         initMenu();
         initCurseur();
@@ -1120,6 +1193,7 @@
         initLightbox();
         initVideos();
         initCarrousels();
+        initListeSurvol();
         initCopie();
     }
 
@@ -1134,6 +1208,8 @@
     document.addEventListener('htmx:afterSwap', function (event) {
         initAnimations(event.detail.target);
         initLightbox(event.detail.target);
+        initCarrousels(event.detail.target);
+        initListeSurvol(event.detail.target);
     });
 
     // La grille suivante d'un défilement infini arrive en `outerHTML` : la
@@ -1143,6 +1219,8 @@
 
         initAnimations(parent);
         initLightbox(parent);
+        initCarrousels(parent);
+        initListeSurvol(parent);
 
         if (window.ScrollTrigger) {
             window.ScrollTrigger.refresh();

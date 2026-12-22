@@ -144,6 +144,8 @@ class AlbumsTable extends Table
             ->range('colonnes', [2, 5], __('Entre 2 et 5 colonnes.'))
             ->notEmptyString('colonnes');
 
+        $validator->boolean('filtres');
+
         $validator
             ->enum('survol', SurvolPhoto::class)
             ->notEmptyString('survol');

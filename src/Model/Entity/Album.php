@@ -19,6 +19,7 @@ use Cake\ORM\Entity;
  * @property int $colonnes
  * @property \App\Model\Enum\SurvolPhoto $survol
  * @property \App\Model\Enum\ApparitionPhoto $apparition
+ * @property bool $filtres
  * @property int|null $parent_id
  * @property int|null $lft
  * @property int|null $rght
@@ -57,6 +58,7 @@ class Album extends Entity
         'colonnes' => true,
         'survol' => true,
         'apparition' => true,
+        'filtres' => true,
         'parent_id' => true,
         'lft' => true,
         'rght' => true,

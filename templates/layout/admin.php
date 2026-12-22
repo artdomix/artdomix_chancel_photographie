@@ -50,6 +50,7 @@ $sections = [
         'Messages' => 'Messages',
         'Demandes' => 'Types de demande',
         'Users' => 'Comptes',
+        'Apparence' => 'Apparence du site',
         'Config' => 'Réglages',
     ],
 ];

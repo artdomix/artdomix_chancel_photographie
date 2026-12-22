@@ -21,6 +21,12 @@ $entete = $this->fetch('entete') === 'transparent' ? 'transparent' : 'plein';
 $reseaux = $this->Navigation->reseaux();
 $pagesPied = $this->Navigation->pages();
 $flash = $this->Flash->render();
+$styleEntete = $this->Apparence->styleEntete();
+$bandeau = $this->Apparence->bandeau();
+$identite = $this->getRequest()->getAttribute('identity');
+// Seul un administrateur voit le site pendant la maintenance : il doit savoir
+// que les visiteurs, eux, ne le voient pas.
+$maintenanceVisible = $identite !== null && $this->Apparence->enMaintenance();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -43,54 +49,13 @@ $flash = $this->Flash->render();
     <?= $this->fetch('css') ?>
     <?= $this->fetch('script') ?>
 </head>
-<body class="site flex min-h-screen flex-col" data-entete="<?= h($entete) ?>">
+<body class="site flex min-h-screen flex-col" data-entete="<?= h($entete) ?>" data-style-entete="<?= h($styleEntete->value) ?>">
     <a href="#contenu"
        class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-lg focus:bg-encre focus:px-4 focus:py-2 focus:text-fond">
         Aller au contenu
     </a>
 
-    <header data-barre class="entete fixed inset-x-0 top-0 z-40">
-        <div class="conteneur flex h-full items-center justify-between gap-6">
-            <a href="<?= $this->Url->build('/') ?>" class="group flex items-baseline gap-1 text-[1.45rem] font-semibold tracking-[-0.04em]"
-               aria-label="Chancel Photographie — accueil">
-                Chancel<span class="h-1.5 w-1.5 rounded-full bg-accent transition-transform duration-500 group-hover:scale-150"></span>
-            </a>
-
-            <nav aria-label="Rubriques" class="hidden lg:block">
-                <ul class="flex items-center gap-9 text-[0.95rem] font-medium">
-                    <?php foreach ($this->Navigation->essentiel() as $entree) : ?>
-                        <li>
-                            <a class="lien-menu<?= $entree['actif'] ? ' est-actif' : '' ?>" <?= $this->Navigation->ouverture($entree) ?>
-                               href="<?= $this->Url->build($entree['chemin']) ?>"><?= h($entree['libelle']) ?></a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </nav>
-
-            <div class="flex items-center gap-1 sm:gap-2">
-                <a href="<?= $this->Url->build('/recherche') ?>" aria-label="Rechercher"
-                   class="hidden h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-encre/5 sm:flex">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-                    </svg>
-                </a>
-                <button type="button" data-theme-bascule aria-pressed="false" aria-label="Activer le mode sombre"
-                        class="hidden h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-encre/5 sm:flex">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>
-                    </svg>
-                </button>
-                <button type="button" data-menu-bascule aria-expanded="false" aria-controls="menu-plein"
-                        class="group ml-1 flex h-11 items-center gap-3 rounded-full pl-4 pr-3 text-[0.95rem] font-medium transition-colors hover:bg-encre/5">
-                    <span>Menu</span>
-                    <span class="flex w-6 flex-col items-end gap-[5px]" aria-hidden="true">
-                        <span class="block h-[1.5px] w-6 bg-current transition-all duration-500 group-hover:w-4"></span>
-                        <span class="block h-[1.5px] w-4 bg-current transition-all duration-500 group-hover:w-6"></span>
-                    </span>
-                </button>
-            </div>
-        </div>
-    </header>
+    <?= $this->element('entete_site', ['style' => $styleEntete]) ?>
 
     <?php
     // Menu plein écran. Il porte toutes les rubriques, l'entrée de compte et
@@ -209,6 +174,33 @@ $flash = $this->Flash->render();
             <path d="M12 19V5M5 12l7-7 7 7"/>
         </svg>
     </button>
+
+    <?php if ($maintenanceVisible) : ?>
+        <p class="fixed left-1/2 top-3 z-[70] -translate-x-1/2 rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-white shadow-lg">
+            Maintenance active : les visiteurs voient la page « bientôt de retour ».
+        </p>
+    <?php endif; ?>
+
+    <?php if ($bandeau !== null) : ?>
+        <?php
+        // Annonce flottante, comme la notification d'Ohio : elle ne pousse pas
+        // la page et se ferme d'un clic. Sa clé change avec son texte.
+        ?>
+        <aside data-bandeau="<?= h($bandeau['cle']) ?>" aria-label="Annonce"
+               class="bandeau fixed bottom-6 left-4 right-24 z-30 flex max-w-xl flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-encre py-3 pl-5 pr-3 text-sm text-fond shadow-[0_20px_50px_-12px_rgba(0,0,0,0.35)] md:left-6">
+            <p class="min-w-0 flex-1 font-medium"><?= h($bandeau['texte']) ?></p>
+            <?php if ($bandeau['lien'] !== null) : ?>
+                <a class="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-85"
+                   href="<?= h($bandeau['lien']) ?>"><?= h($bandeau['bouton']) ?></a>
+            <?php endif; ?>
+            <button type="button" data-bandeau-fermer aria-label="Fermer l'annonce"
+                    class="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-fond/15">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </aside>
+    <?php endif; ?>
 
     <?php if ($flash !== '') : ?>
         <?php
