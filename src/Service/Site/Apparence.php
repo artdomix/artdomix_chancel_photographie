@@ -8,8 +8,8 @@ use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
 
 /**
- * Réglages d'apparence du site public : style d'en-tête, bandeau
- * d'annonce et page de maintenance. Tous se règlent dans Administration → Apparence.
+ * Réglages d'apparence du site public : style d'en-tête, diaporama de
+ * l'accueil, bandeau d'annonce et page de maintenance. Tous se règlent dans Administration → Apparence.
  *
  * Lus en une seule requête et gardés pour la durée de la requête HTTP : le
  * layout et le middleware de maintenance les consultent à chaque page.
@@ -19,6 +19,10 @@ class Apparence
     use LocatorAwareTrait;
 
     public const ENTETE = 'site.entete';
+    public const DIAPORAMA_ALBUM = 'accueil.diaporama_album';
+    public const DIAPORAMA_INTERVALLE = 'accueil.diaporama_intervalle';
+    public const DIAPORAMA_TRANSITION = 'accueil.diaporama_transition';
+    public const DIAPORAMA_ECHELLE = 'accueil.diaporama_echelle';
     public const BANDEAU_ACTIF = 'bandeau.actif';
     public const BANDEAU_TEXTE = 'bandeau.texte';
     public const BANDEAU_LIEN = 'bandeau.lien';
@@ -30,6 +34,10 @@ class Apparence
 
     public const CLES = [
         self::ENTETE,
+        self::DIAPORAMA_ALBUM,
+        self::DIAPORAMA_INTERVALLE,
+        self::DIAPORAMA_TRANSITION,
+        self::DIAPORAMA_ECHELLE,
         self::BANDEAU_ACTIF,
         self::BANDEAU_TEXTE,
         self::BANDEAU_LIEN,
@@ -67,6 +75,55 @@ class Apparence
     public function styleEntete(): StyleEntete
     {
         return StyleEntete::tryFrom($this->valeurs()[self::ENTETE]) ?? StyleEntete::Classique;
+    }
+
+    /**
+     * Bornes du diaporama : en deçà, les photos défilent trop vite pour être
+     * vues ; au-delà de 1,5, le zoom déforme le cadrage.
+     */
+    public const INTERVALLE = [3, 20, 6];
+    public const TRANSITION = [300, 5000, 1500];
+    public const ECHELLE = [1.0, 1.5, 1.2];
+
+    /**
+     * Diaporama de l'ouverture de l'accueil, ou `null` pour garder la photo
+     * la plus récente. Les photos sont celles de l'album choisi, dans son ordre.
+     *
+     * @return array{album_id: int, intervalle: int, transition: int, echelle: float}|null
+     */
+    public function diaporama(): ?array
+    {
+        $v = $this->valeurs();
+        $album = (int)$v[self::DIAPORAMA_ALBUM];
+
+        if ($album <= 0) {
+            return null;
+        }
+
+        return [
+            'album_id' => $album,
+            'intervalle' => (int)self::borner($v[self::DIAPORAMA_INTERVALLE], self::INTERVALLE),
+            'transition' => (int)self::borner($v[self::DIAPORAMA_TRANSITION], self::TRANSITION),
+            'echelle' => round(self::borner($v[self::DIAPORAMA_ECHELLE], self::ECHELLE), 2),
+        ];
+    }
+
+    /**
+     * Une valeur saisie, ramenée dans ses bornes ; vide ou illisible, le défaut.
+     *
+     * @param string $valeur Valeur saisie.
+     * @param array{0: int|float, 1: int|float, 2: int|float} $bornes Minimum, maximum, défaut.
+     * @return float
+     */
+    public static function borner(string $valeur, array $bornes): float
+    {
+        $valeur = str_replace(',', '.', trim($valeur));
+
+        if (!is_numeric($valeur)) {
+            return (float)$bornes[2];
+        }
+
+        return max((float)$bornes[0], min((float)$bornes[1], (float)$valeur));
     }
 
     /**

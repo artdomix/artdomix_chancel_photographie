@@ -362,4 +362,73 @@ class FonctionsOhioTest extends TestCase
             $this->assertResponseContains('data-menu-bascule', $style->value);
         }
     }
+
+    /**
+     * @return void
+     */
+    public function testLAccueilFaitDefilerLesPhotosDeLAlbumChoisi(): void
+    {
+        $this->regler([
+            Apparence::DIAPORAMA_ALBUM => (string)$this->ids['serie-nord'],
+            Apparence::DIAPORAMA_TRANSITION => '1500',
+            Apparence::DIAPORAMA_ECHELLE => '1.2',
+        ]);
+
+        $this->get('/');
+        $this->assertResponseOk();
+        $this->assertResponseContains('data-heros-diaporama');
+        $this->assertResponseContains('data-transition="1500"');
+        $this->assertResponseContains('data-echelle="1.20"');
+        // Seules les photos de l'album défilent ; la troisième paraît ailleurs sur l'accueil.
+        $corps = (string)$this->_response->getBody();
+        $debut = strpos($corps, 'data-heros-diaporama');
+        $bloc = substr($corps, $debut, strpos($corps, 'bg-gradient-to-t', $debut) - $debut);
+        $this->assertSame(2, substr_count($bloc, 'data-heros-diapo '));
+        $this->assertStringContainsString('test-ohio-une-large', $bloc);
+        $this->assertStringContainsString('test-ohio-deux-large', $bloc);
+        $this->assertStringNotContainsString('test-ohio-trois-large', $bloc);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnAlbumDUnePhotoDonneUneOuvertureFixe(): void
+    {
+        $this->regler([Apparence::DIAPORAMA_ALBUM => (string)$this->ids['serie-sud']]);
+
+        $this->get('/');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('data-heros-diaporama');
+        $this->assertResponseContains('test-ohio-trois-large');
+    }
+
+    /**
+     * @return void
+     */
+    public function testLesReglagesDuDiaporamaSontBornes(): void
+    {
+        $this->connecterAdmin();
+        $this->post('/admin/apparence', [
+            'entete' => 'classique',
+            'diaporama_album' => (string)$this->ids['serie-nord'],
+            'diaporama_intervalle' => '1',
+            'diaporama_transition' => '99999',
+            'diaporama_echelle' => '3',
+        ]);
+        $this->assertRedirect();
+
+        $diaporama = (new Apparence())->diaporama();
+        $this->assertSame([
+            'album_id' => $this->ids['serie-nord'],
+            'intervalle' => Apparence::INTERVALLE[0],
+            'transition' => Apparence::TRANSITION[1],
+            'echelle' => Apparence::ECHELLE[1],
+        ], $diaporama);
+
+        $this->_request = [];
+        $this->connecterAdmin();
+        $this->get('/admin/apparence');
+        $this->assertResponseContains('titre-diaporama');
+        $this->assertResponseContains('2 photo(s) en ligne dans cet album.');
+    }
 }

@@ -3,6 +3,8 @@
  * @var \App\View\AppView $this
  * @var array<string, string> $valeurs
  * @var list<\App\Model\Enum\StyleEntete> $styles
+ * @var array<int, string> $albums Arbre des albums, pour le diaporama.
+ * @var int $nbDiapos Photos en ligne de l'album du diaporama.
  */
 
 use App\Service\Site\Apparence;
@@ -14,7 +16,7 @@ $section = 'space-y-5 border border-white/10 bg-noir-carte p-6';
 ?>
 <h1 class="mb-2 text-2xl">Apparence du site</h1>
 <p class="mb-8 max-w-2xl text-sm text-gris">
-    L'en-tête du site public, une annonce à mettre en avant et la fermeture temporaire du site.
+    L'en-tête du site public, le diaporama de l'accueil, une annonce à mettre en avant et la fermeture temporaire du site.
 </p>
 
 <?= $this->Form->create(null, ['class' => 'max-w-3xl space-y-10']) ?>
@@ -28,6 +30,63 @@ $section = 'space-y-5 border border-white/10 bg-noir-carte p-6';
             'cas' => $styles,
             'valeur' => $valeurs[Apparence::ENTETE] ?: 'classique',
         ]) ?>
+    </section>
+
+    <section class="<?= $section ?>" aria-labelledby="titre-diaporama">
+        <h2 id="titre-diaporama" class="text-lg">Diaporama de l'accueil</h2>
+        <p class="text-sm text-gris">
+            Les photos d'un album défilent en ouverture de l'accueil, chacune avec un lent zoom
+            (effet Ken Burns) et un fondu vers la suivante. L'album peut être privé : il ne sert qu'à
+            ranger les photos, dans l'ordre où elles passeront. Sans album, l'accueil garde la
+            photo la plus récente.
+        </p>
+        <?php $albumChoisi = (int)$valeurs[Apparence::DIAPORAMA_ALBUM]; ?>
+        <?= $this->Form->control('diaporama_album', [
+            'type' => 'select',
+            'options' => $albums,
+            'empty' => '— Aucun : photo la plus récente —',
+            'value' => $albumChoisi ?: '',
+            'label' => $label('Album'),
+            'class' => $champ,
+        ]) ?>
+        <?php if ($albumChoisi > 0) : ?>
+            <p class="-mt-2 text-sm text-gris">
+                <?= h(sprintf('%d photo(s) en ligne dans cet album.', $nbDiapos)) ?>
+                <a class="text-corail underline underline-offset-4"
+                   href="<?= $this->Url->build(['controller' => 'SelectionPhotos', 'action' => 'index', 'album', $albumChoisi]) ?>">Choisir et ordonner ses photos</a>
+            </p>
+        <?php endif; ?>
+        <div class="grid gap-5 sm:grid-cols-3">
+            <?= $this->Form->control('diaporama_intervalle', [
+                'type' => 'number',
+                'min' => Apparence::INTERVALLE[0],
+                'max' => Apparence::INTERVALLE[1],
+                'value' => $valeurs[Apparence::DIAPORAMA_INTERVALLE] ?: Apparence::INTERVALLE[2],
+                'label' => $label('Durée par photo (s)'),
+                'class' => $champ,
+            ]) ?>
+            <?= $this->Form->control('diaporama_transition', [
+                'type' => 'number',
+                'min' => Apparence::TRANSITION[0],
+                'max' => Apparence::TRANSITION[1],
+                'step' => 100,
+                'value' => $valeurs[Apparence::DIAPORAMA_TRANSITION] ?: Apparence::TRANSITION[2],
+                'label' => $label('Fondu (ms)'),
+                'class' => $champ,
+            ]) ?>
+            <?= $this->Form->control('diaporama_echelle', [
+                'type' => 'number',
+                'min' => Apparence::ECHELLE[0],
+                'max' => Apparence::ECHELLE[1],
+                'step' => 0.05,
+                'value' => $valeurs[Apparence::DIAPORAMA_ECHELLE] ?: Apparence::ECHELLE[2],
+                'label' => $label('Zoom (1 = aucun)'),
+                'class' => $champ,
+            ]) ?>
+        </div>
+        <p class="-mt-2 text-xs text-gris">
+            Pour un visiteur qui a demandé moins d'animations, seule la première photo s'affiche, fixe.
+        </p>
     </section>
 
     <section class="<?= $section ?>" aria-labelledby="titre-bandeau">

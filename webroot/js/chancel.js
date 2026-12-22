@@ -600,27 +600,69 @@
     /**
      * Ouverture de l'accueil : l'image se pose en se resserrant, le titre
      * monte ligne à ligne.
+     *
+     * Avec un diaporama, chaque photo entre en fondu puis grossit lentement
+     * (effet Ken Burns) jusqu'à la suivante. Tout est décrit d'avance dans une
+     * chronologie qui boucle : créée dans `matchMedia`, elle s'arrête d'elle-même
+     * si le visiteur demande moins d'animations.
      */
     function animerHeros(element) {
+        var diaporama = element.querySelector('[data-heros-diaporama]');
         var image = element.querySelector('[data-heros-image] img');
         var lignes = element.querySelectorAll('[data-heros-ligne]');
         var suite = element.querySelectorAll('[data-heros-suite]');
         var chronologie = window.gsap.timeline({ defaults: { ease: 'power4.out' } });
 
-        if (image) {
+        if (diaporama) {
+            animerDiaporama(diaporama);
+        } else if (image) {
             chronologie.fromTo(image, { scale: 1.18 }, { scale: 1, duration: 2.2, ease: 'power3.out' }, 0);
+        }
 
-            if (window.ScrollTrigger) {
-                window.gsap.to(image, {
-                    yPercent: 12,
-                    ease: 'none',
-                    scrollTrigger: { trigger: element, start: 'top top', end: 'bottom top', scrub: true },
-                });
-            }
+        var cadre = diaporama || image;
+
+        if (cadre && window.ScrollTrigger) {
+            window.gsap.to(cadre, {
+                yPercent: 12,
+                ease: 'none',
+                scrollTrigger: { trigger: element, start: 'top top', end: 'bottom top', scrub: true },
+            });
         }
 
         chronologie.fromTo(lignes, { yPercent: 110 }, { yPercent: 0, duration: 1.3, stagger: 0.12 }, 0.25);
         chronologie.fromTo(suite, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1, stagger: 0.1 }, 0.8);
+    }
+
+    function animerDiaporama(diaporama) {
+        var diapos = diaporama.querySelectorAll('[data-heros-diapo]');
+        var intervalle = parseFloat(diaporama.dataset.intervalle) || 6;
+        var fondu = (parseFloat(diaporama.dataset.transition) || 1500) / 1000;
+        var echelle = parseFloat(diaporama.dataset.echelle) || 1.2;
+        var boucle = window.gsap.timeline({ repeat: -1 });
+        var n = diapos.length;
+
+        chaque(diapos, function (diapo, rang) {
+            var debut = rang * intervalle;
+            var precedente = diapos[(rang + n - 1) % n];
+
+            // La photo qui arrive passe au-dessus de celle qui part, qu'on
+            // n'efface qu'une fois le fondu fini : jamais de fond noir entre deux.
+            boucle.set(precedente, { zIndex: 1 }, debut);
+            boucle.set(diapo, { zIndex: 2 }, debut);
+            boucle.fromTo(diapo, { opacity: 0 }, { opacity: 1, duration: fondu, ease: 'power1.inOut', immediateRender: false }, debut);
+            // Le zoom dure jusqu'à la fin du fondu suivant : il ne s'arrête pas
+            // pendant que la photo s'efface.
+            boucle.fromTo(diapo.querySelector('img'), { scale: 1 }, {
+                scale: echelle,
+                duration: intervalle + fondu,
+                ease: 'none',
+                immediateRender: false,
+            }, debut);
+
+            if (n > 1) {
+                boucle.set(precedente, { opacity: 0 }, debut + fondu);
+            }
+        });
     }
 
     function animerNom(element) {

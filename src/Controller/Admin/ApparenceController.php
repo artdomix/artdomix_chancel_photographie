@@ -9,11 +9,11 @@ use App\Service\Site\Apparence;
 use Cake\Http\Response;
 
 /**
- * Apparence du site public : style d'en-tête, bandeau d'annonce,
- * maintenance.
+ * Apparence du site public : style d'en-tête, diaporama de l'accueil, bandeau
+ * d'annonce, maintenance.
  *
- * Les valeurs vivent dans les réglages (clés `site.entete`, `bandeau.*`,
- * `maintenance.*`) : cette page n'est qu'un formulaire lisible par-dessus.
+ * Les valeurs vivent dans les réglages (clés `site.entete`, `accueil.*`,
+ * `bandeau.*`, `maintenance.*`) : cette page n'est qu'un formulaire lisible par-dessus.
  */
 class ApparenceController extends AppController
 {
@@ -24,6 +24,10 @@ class ApparenceController extends AppController
      */
     protected const LIBELLES = [
         Apparence::ENTETE => ['Style de l\'en-tête du site (se choisit dans Apparence)', TypeConfig::Texte],
+        Apparence::DIAPORAMA_ALBUM => ['Album du diaporama de l\'accueil (vide : photo la plus récente)', TypeConfig::Nombre],
+        Apparence::DIAPORAMA_INTERVALLE => ['Durée de chaque photo du diaporama, en secondes', TypeConfig::Nombre],
+        Apparence::DIAPORAMA_TRANSITION => ['Fondu entre deux photos du diaporama, en millisecondes', TypeConfig::Nombre],
+        Apparence::DIAPORAMA_ECHELLE => ['Zoom Ken Burns du diaporama (1 = aucun)', TypeConfig::Texte],
         Apparence::BANDEAU_ACTIF => ['Bandeau d\'annonce affiché', TypeConfig::Booleen],
         Apparence::BANDEAU_TEXTE => ['Texte du bandeau d\'annonce', TypeConfig::Texte],
         Apparence::BANDEAU_LIEN => ['Lien du bandeau d\'annonce', TypeConfig::Texte],
@@ -45,6 +49,12 @@ class ApparenceController extends AppController
 
         $this->set('valeurs', (new Apparence())->valeurs());
         $this->set('styles', StyleEntete::cases());
+        $this->set('albums', $this->fetchTable('Albums')->find('treeList', spacer: '— ')->toArray());
+        $diaporama = (new Apparence())->diaporama();
+        $this->set('nbDiapos', $diaporama === null ? 0 : $this->fetchTable('AlbumsPhotos')->find()
+            ->innerJoinWith('Photos', fn($q) => $q->where(['Photos.actif' => true]))
+            ->where(['AlbumsPhotos.album_id' => $diaporama['album_id']])
+            ->count());
         $this->set('title', 'Apparence du site');
 
         return null;
@@ -72,8 +82,27 @@ class ApparenceController extends AppController
             return $this->redirect(['action' => 'index']);
         }
 
+        $album = (int)($donnees['diaporama_album'] ?? 0);
+
+        if ($album > 0 && !$this->fetchTable('Albums')->exists(['id' => $album])) {
+            $album = 0;
+        }
+
         $valeurs = [
             Apparence::ENTETE => $style->value,
+            Apparence::DIAPORAMA_ALBUM => $album > 0 ? (string)$album : '',
+            Apparence::DIAPORAMA_INTERVALLE => (string)(int)Apparence::borner(
+                (string)($donnees['diaporama_intervalle'] ?? ''),
+                Apparence::INTERVALLE,
+            ),
+            Apparence::DIAPORAMA_TRANSITION => (string)(int)Apparence::borner(
+                (string)($donnees['diaporama_transition'] ?? ''),
+                Apparence::TRANSITION,
+            ),
+            Apparence::DIAPORAMA_ECHELLE => (string)round(Apparence::borner(
+                (string)($donnees['diaporama_echelle'] ?? ''),
+                Apparence::ECHELLE,
+            ), 2),
             Apparence::BANDEAU_ACTIF => !empty($donnees['bandeau_actif']) ? '1' : '0',
             Apparence::BANDEAU_TEXTE => mb_substr(trim((string)($donnees['bandeau_texte'] ?? '')), 0, 200),
             Apparence::BANDEAU_LIEN => $lien,

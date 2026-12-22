@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\Site\Apparence;
 use Cake\Core\Configure;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
@@ -15,6 +16,11 @@ use Cake\View\Exception\MissingTemplateException;
  */
 class PagesController extends AppController
 {
+    /**
+     * Photos au plus dans le diaporama de l'accueil.
+     */
+    protected const DIAPOS_MAX = 12;
+
     /**
      * @param \Cake\Event\EventInterface $event Événement de démarrage.
      * @return void
@@ -38,6 +44,14 @@ class PagesController extends AppController
         /** @var \App\Model\Table\VideosTable $videos */
         $videos = $this->fetchTable('Videos');
         $video = $videos->principale();
+        $diaporama = (new Apparence())->diaporama();
+        $diapos = $diaporama === null ? [] : $photos->find('actives')
+            ->matching('Albums', fn($q) => $q->where(['Albums.id' => $diaporama['album_id']]))
+            ->orderBy(['AlbumsPhotos.ordre' => 'ASC', 'Photos.id' => 'ASC'])
+            // Au-delà, le visiteur part avant la fin, et chaque photo pèse.
+            ->limit(self::DIAPOS_MAX)
+            ->all()
+            ->toList();
 
         $this->set([
             // Vidéo choisie dans l'administration des vidéos, et les suivantes
@@ -51,7 +65,11 @@ class PagesController extends AppController
                 ->all(),
             // Photo d'ouverture : la plus récente prise de vue, pas le dernier
             // import — c'est la date de capture qui raconte le travail en cours.
-            'heros' => $photos->find('actives')->find('chronologique')->first(),
+            // Un album de diaporama vide, ou dont aucune photo n'est en ligne,
+            // retombe sur cette photo plutôt que de laisser l'ouverture noire.
+            'heros' => $diapos[0] ?? $photos->find('actives')->find('chronologique')->first(),
+            'diapos' => count($diapos) > 1 ? $diapos : [],
+            'diaporama' => $diaporama,
             'selection' => $photos->find('actives')->find('chronologique')->limit(12)->all(),
             'albums' => $albums->find('publics')->find('racines')
                 ->contain(['CoverPhotos'])->limit(4)->all(),

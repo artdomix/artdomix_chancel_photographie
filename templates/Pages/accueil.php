@@ -6,6 +6,8 @@
  *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Photo|null $heros
+ * @var list<\App\Model\Entity\Photo> $diapos Photos du diaporama, vide s'il n'y en a qu'une.
+ * @var array{album_id: int, intervalle: int, transition: int, echelle: float}|null $diaporama
  * @var iterable $selection
  * @var iterable $albums
  * @var iterable $articles
@@ -32,6 +34,30 @@ $rubriques = [
 
 <?php if ($heros !== null) : ?>
     <section data-anim="heros" class="relative h-[100svh] min-h-[36rem] overflow-hidden bg-[#111013] text-white">
+        <?php if ($diapos !== []) : ?>
+            <?php
+            // Diaporama : les photos s'empilent, la première seule visible
+            // tant que le script n'a pas pris la main — sans lui, ou pour qui
+            // demande moins d'animations, l'ouverture reste une photo fixe.
+            ?>
+            <div data-heros-image data-heros-diaporama
+                 data-intervalle="<?= (int)$diaporama['intervalle'] ?>"
+                 data-transition="<?= (int)$diaporama['transition'] ?>"
+                 data-echelle="<?= h(sprintf('%.2F', $diaporama['echelle'])) ?>"
+                 class="absolute inset-0">
+                <?php foreach ($diapos as $rang => $diapo) : ?>
+                    <div data-heros-diapo class="absolute inset-0 overflow-hidden<?= $rang > 0 ? ' opacity-0' : '' ?>"
+                         <?= $rang > 0 ? 'aria-hidden="true"' : '' ?>>
+                        <?= $this->Photo->image($diapo, 'large', [
+                            'class' => 'h-full w-full object-cover',
+                            'sizes' => '100vw',
+                            // La première est le LCP ; les suivantes attendent leur tour.
+                            'lazy' => $rang > 0,
+                        ]) ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else : ?>
         <div data-heros-image class="absolute inset-0">
             <?php // Image d'ouverture : chargée en priorité, c'est la mesure du LCP. ?>
             <?= $this->Photo->image($heros, 'large', [
@@ -40,6 +66,7 @@ $rubriques = [
                 'lazy' => false,
             ]) ?>
         </div>
+        <?php endif; ?>
         <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/35"></div>
 
         <div class="conteneur absolute inset-x-0 bottom-0 pb-12 md:pb-16">
